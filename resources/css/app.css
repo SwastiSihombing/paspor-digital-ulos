@@ -1,0 +1,41 @@
+@import 'tailwindcss';
+
+@plugin '@tailwindcss/forms';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+/* Tema terang saja: kelas dark: (mis. pada pagination bawaan) tidak ikut setelan OS. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+
+    /* Warna terinspirasi ulos: merah marun, hitam, krem. */
+    --color-marun-50: #fbf2f2;
+    --color-marun-100: #f6e0e1;
+    --color-marun-600: #8f1d2c;
+    --color-marun-700: #761624;
+    --color-marun-800: #5c101c;
+    --color-hitam: #1c1412;
+    --color-krem-50: #fdfaf3;
+    --color-krem-100: #f7f0df;
+    --color-krem-200: #ebdfc3;
+}
+
+/* Garis hias menyerupai corak tenun. */
+@utility garis-ulos {
+    height: 0.5rem;
+    background-image: repeating-linear-gradient(
+        90deg,
+        var(--color-marun-600) 0 24px,
+        var(--color-hitam) 24px 32px,
+        var(--color-krem-200) 32px 36px,
+        var(--color-hitam) 36px 44px
+    );
+}
+
+[x-cloak] {
+    display: none !important;
+}

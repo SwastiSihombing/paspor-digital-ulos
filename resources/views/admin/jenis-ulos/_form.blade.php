@@ -1,0 +1,14 @@
+<div class="grid gap-4 sm:grid-cols-2">
+    <x-input name="nama" label="Nama" :value="$jenisUlos->nama" :wajib="true" />
+    <x-input name="asal_daerah" label="Asal daerah" :value="$jenisUlos->asal_daerah" />
+</div>
+
+<x-textarea name="makna" label="Makna" :value="$jenisUlos->makna" :wajib="true" />
+<x-textarea name="penggunaan_adat" label="Penggunaan adat" :value="$jenisUlos->penggunaan_adat" />
+<x-textarea name="sumber_referensi" label="Sumber referensi" :value="$jenisUlos->sumber_referensi" rows="2" />
+
+<x-input name="foto" label="Foto" type="file" accept="image/jpeg,image/png,image/webp"
+    bantuan="JPG, PNG, atau WEBP. Maksimal 2 MB." />
+@if ($jenisUlos->foto)
+    <img src="{{ asset('storage/'.$jenisUlos->foto) }}" alt="Foto {{ $jenisUlos->nama }} saat ini" class="size-32 rounded-md object-cover">
+@endif
