@@ -12,8 +12,10 @@
     </x-slot:aksi>
 
     <div class="flex flex-col gap-5 rounded-lg border border-krem-200 bg-white p-5 md:flex-row">
-        @if ($jenisUlos->foto)
+        @if ($jenisUlos->fotoAda())
             <img src="{{ asset('storage/'.$jenisUlos->foto) }}" alt="Foto {{ $jenisUlos->nama }}" class="size-48 shrink-0 rounded-md object-cover">
+        @elseif ($jenisUlos->foto)
+            <div class="flex size-48 shrink-0 items-center justify-center rounded-md border border-dashed border-amber-400 bg-amber-50 p-3 text-center text-sm text-amber-800">Berkas foto hilang dari storage. Unggah ulang lewat Ubah.</div>
         @else
             <div class="flex size-48 shrink-0 items-center justify-center rounded-md bg-krem-100 text-sm text-stone-500">Belum ada foto</div>
         @endif

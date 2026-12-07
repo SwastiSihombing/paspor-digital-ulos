@@ -2,7 +2,7 @@
 
 <a href="{{ route('motif.show', $motif) }}"
     {{ $attributes->class('group flex flex-col overflow-hidden rounded-2xl border border-krem-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marun-600') }}>
-    @if ($motif->foto)
+    @if ($motif->fotoAda())
         <img src="{{ asset('storage/'.$motif->foto) }}" alt="Contoh ulos {{ $motif->nama }}" loading="lazy" class="aspect-[16/9] w-full object-cover">
     @else
         <div class="pola-motif relative aspect-[16/9] w-full" role="img" aria-label="Ilustrasi corak ulos {{ $motif->nama }}">

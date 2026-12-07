@@ -298,16 +298,21 @@ class KunjunganControllerTest extends TestCase
 
         $this->post(route('kunjungan.store', $penenun), $this->dataBooking())->assertSessionHasNoErrors();
 
-        // Ambil bagian dari transaksi penyimpanan saja (transaksi terakhir yang dimulai).
+        // Ambil bagian dari transaksi penyimpanan saja (transaksi terakhir yang dimulai),
+        // lalu buang tanda kutip nama tabel yang berbeda antara SQLite (") dan MySQL (`).
         $awal = array_search('mulai transaksi', array_reverse($urutan, true), true);
-        $dalamTransaksi = array_slice($urutan, $awal);
+        $dalamTransaksi = array_map(fn (string $sql) => str_replace(['"', '`'], '', $sql), array_slice($urutan, $awal));
 
-        // SQLite mengabaikan FOR UPDATE, jadi yang diuji di sini adalah urutannya:
-        // kunci baris penenun, periksa tanggal, simpan, lalu commit.
-        $this->assertStringContainsString('from "penenun" where "penenun"."id" = ?', $dalamTransaksi[1]);
-        $this->assertStringContainsString('from "booking_kunjungan"', $dalamTransaksi[2]);
-        $this->assertStringStartsWith('insert into "booking_kunjungan"', $dalamTransaksi[3]);
+        // Urutan: kunci baris penenun, periksa tanggal, simpan, lalu commit.
+        $this->assertStringContainsString('from penenun where penenun.id = ?', $dalamTransaksi[1]);
+        $this->assertStringContainsString('from booking_kunjungan', $dalamTransaksi[2]);
+        $this->assertStringStartsWith('insert into booking_kunjungan', $dalamTransaksi[3]);
         $this->assertSame('selesai transaksi', $dalamTransaksi[4]);
+
+        // SQLite mengabaikan penguncian baris; di MySQL kuncinya harus benar-benar dikirim.
+        if (DB::getDriverName() === 'mysql') {
+            $this->assertStringEndsWith('for update', $dalamTransaksi[1]);
+        }
     }
 
     public function test_status_and_penenun_cannot_be_injected(): void

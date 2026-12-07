@@ -12,6 +12,8 @@
 
 <x-input name="foto" label="Foto" type="file" accept="image/jpeg,image/png,image/webp"
     bantuan="JPG, PNG, atau WEBP. Maksimal 2 MB." />
-@if ($jenisUlos->foto)
+@if ($jenisUlos->fotoAda())
     <img src="{{ asset('storage/'.$jenisUlos->foto) }}" alt="Foto {{ $jenisUlos->nama }} saat ini" class="size-32 rounded-md object-cover">
+@elseif ($jenisUlos->foto)
+    <p class="text-sm text-amber-800">Berkas foto lama hilang dari storage. Silakan unggah foto baru.</p>
 @endif

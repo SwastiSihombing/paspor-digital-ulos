@@ -403,7 +403,8 @@ class PenenunControllerTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $penenun = Penenun::sole();
-        $this->assertSame('[0,3,6]', $penenun->getRawOriginal('hari_tersedia'));
+        // Dibandingkan setelah di-decode: MySQL menyimpan JSON dengan spasi, SQLite tidak.
+        $this->assertSame([0, 3, 6], json_decode($penenun->getRawOriginal('hari_tersedia'), true));
         $this->assertSame(['Rabu', 'Sabtu', 'Minggu'], $penenun->namaHariTersedia());
     }
 

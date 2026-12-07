@@ -138,8 +138,14 @@
             <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
                 @foreach ($ulos->fotoProses as $foto)
                     <figure class="flex flex-col overflow-hidden rounded-lg border border-krem-200 bg-white">
-                        <img src="{{ asset('storage/'.$foto->file_path) }}" alt="{{ $foto->keterangan ?: $daftarTahap[$foto->tahap] }}"
-                            class="aspect-square w-full object-cover" loading="lazy">
+                        @if ($foto->berkasAda())
+                            <img src="{{ asset('storage/'.$foto->file_path) }}" alt="{{ $foto->keterangan ?: $daftarTahap[$foto->tahap] }}"
+                                class="aspect-square w-full object-cover" loading="lazy">
+                        @else
+                            <div class="flex aspect-square w-full items-center justify-center border-b border-dashed border-amber-400 bg-amber-50 p-3 text-center text-xs text-amber-800">
+                                Berkas foto hilang dari storage. Hapus lalu unggah ulang.
+                            </div>
+                        @endif
                         <figcaption class="flex flex-1 flex-col gap-2 p-3 text-xs">
                             <div class="flex-1">
                                 <p class="font-semibold text-marun-700">{{ $daftarTahap[$foto->tahap] }}</p>

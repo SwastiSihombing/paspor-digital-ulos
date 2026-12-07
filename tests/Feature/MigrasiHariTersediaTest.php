@@ -60,7 +60,7 @@ class MigrasiHariTersediaTest extends TestCase
 
         $migrasi->up();
 
-        $this->assertSame('[1,5,6]', DB::table('penenun')->where('id', $lengkap)->value('hari_tersedia'));
+        $this->assertSame([1, 5, 6], json_decode(DB::table('penenun')->where('id', $lengkap)->value('hari_tersedia'), true));
         $this->assertNull(DB::table('penenun')->where('id', $kosong)->value('hari_tersedia'));
         $this->assertNull(DB::table('penenun')->where('id', $tanpaIsi)->value('hari_tersedia'));
 

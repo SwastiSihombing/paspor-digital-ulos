@@ -20,8 +20,10 @@
 
 <x-input name="foto" label="Foto" type="file" accept="image/jpeg,image/png,image/webp"
     bantuan="JPG, PNG, atau WEBP. Maksimal 2 MB." />
-@if ($penenun->foto)
+@if ($penenun->fotoAda())
     <img src="{{ asset('storage/'.$penenun->foto) }}" alt="Foto {{ $penenun->nama }} saat ini" class="size-32 rounded-md object-cover">
+@elseif ($penenun->foto)
+    <p class="text-sm text-amber-800">Berkas foto lama hilang dari storage. Silakan unggah foto baru.</p>
 @endif
 
 <div x-data="{ terima: @js($terimaKunjungan) }" class="flex flex-col gap-3">

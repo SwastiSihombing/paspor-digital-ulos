@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\FotoProses;
 use App\Models\JenisUlos;
 use App\Models\Penenun;
 use App\Models\Ulos;
@@ -65,7 +66,7 @@ class UlosSeeder extends Seeder
                 $ulos->fotoProses()->create([
                     'file_path' => Storage::disk('public')->putFile('foto-proses', new File(database_path("seeders/images/{$berkas}"))),
                     'tahap' => $tahap,
-                    'keterangan' => 'Foto contoh untuk demo',
+                    'keterangan' => FotoProses::KETERANGAN_CONTOH,
                 ]);
             }
         }

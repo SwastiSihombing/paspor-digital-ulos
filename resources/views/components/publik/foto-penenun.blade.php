@@ -10,7 +10,7 @@
 @endphp
 
 {{-- Foto penenun, atau inisial nama di atas corak tenun bila belum ada foto. --}}
-@if ($penenun->foto)
+@if ($penenun->fotoAda())
     <img src="{{ asset('storage/'.$penenun->foto) }}" alt="Foto {{ $penenun->nama }}" loading="lazy"
         {{ $attributes->class('object-cover') }}>
 @else

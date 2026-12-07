@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class Penenun extends Model
@@ -159,6 +160,15 @@ class Penenun extends Model
         return $this->status_verifikasi === 'terverifikasi'
             && $this->terima_kunjungan
             && $this->daftarHariTersedia() !== [];
+    }
+
+    /**
+     * Foto diisi dan berkasnya masih ada di storage. Bila tidak, halaman
+     * memakai avatar inisial. Lihat FotoProses::berkasAda().
+     */
+    public function fotoAda(): bool
+    {
+        return once(fn () => filled($this->foto) && Storage::disk('public')->exists($this->foto));
     }
 
     public function ulos(): HasMany

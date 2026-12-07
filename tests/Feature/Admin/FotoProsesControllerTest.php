@@ -214,6 +214,8 @@ class FotoProsesControllerTest extends TestCase
 
     public function test_show_page_lists_the_photos(): void
     {
+        Storage::fake('public');
+        Storage::disk('public')->put('foto-proses/a.jpg', 'isi');
         $ulos = Ulos::factory()->create();
         $ulos->fotoProses()->create(['file_path' => 'foto-proses/a.jpg', 'tahap' => 'selesai', 'keterangan' => 'Siap dipakai']);
 

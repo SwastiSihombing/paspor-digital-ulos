@@ -77,7 +77,7 @@
                 @if ($fotoUtama)
                     <img src="{{ asset('storage/'.$fotoUtama->file_path) }}" alt="Ulos {{ $jenis->nama }} dengan kode paspor {{ $ulos->kode_paspor }}"
                         class="aspect-[4/3] w-full object-cover md:aspect-[16/10]">
-                @elseif ($jenis->foto)
+                @elseif ($jenis->fotoAda())
                     <img src="{{ asset('storage/'.$jenis->foto) }}" alt="Contoh ulos {{ $jenis->nama }}" class="aspect-[4/3] w-full object-cover">
                 @else
                     <div class="pola-motif aspect-[16/9] w-full" role="img" aria-label="Ilustrasi corak ulos {{ $jenis->nama }}"></div>
@@ -119,12 +119,20 @@
                                 $teksAlternatif = ($foto->keterangan ?: $daftarTahap[$foto->tahap]).' - ulos '.$jenis->nama;
                             @endphp
                             <figure>
-                                <button type="button" class="group block w-full overflow-hidden rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marun-600"
-                                    aria-label="Perbesar foto: {{ $teksAlternatif }}"
-                                    @click="foto = @js(['src' => asset('storage/'.$foto->file_path), 'alt' => $teksAlternatif, 'keterangan' => $daftarTahap[$foto->tahap].($foto->keterangan ? ' · '.$foto->keterangan : '')])">
-                                    <img src="{{ asset('storage/'.$foto->file_path) }}" alt="{{ $teksAlternatif }}" loading="lazy"
-                                        class="aspect-square w-full object-cover transition duration-300 group-hover:scale-105">
-                                </button>
+                                @if ($foto->berkasAda())
+                                    <button type="button" class="group block w-full overflow-hidden rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marun-600"
+                                        aria-label="Perbesar foto: {{ $teksAlternatif }}"
+                                        @click="foto = @js(['src' => asset('storage/'.$foto->file_path), 'alt' => $teksAlternatif, 'keterangan' => $daftarTahap[$foto->tahap].($foto->keterangan ? ' · '.$foto->keterangan : '')])">
+                                        <img src="{{ asset('storage/'.$foto->file_path) }}" alt="{{ $teksAlternatif }}" loading="lazy"
+                                            class="aspect-square w-full object-cover transition duration-300 group-hover:scale-105">
+                                    </button>
+                                @else
+                                    {{-- Berkas hilang dari storage (mis. hosting dimulai ulang): tampilkan corak pengganti. --}}
+                                    <div class="pola-motif flex aspect-square w-full items-end rounded-xl p-2" role="img"
+                                        aria-label="Foto {{ mb_strtolower($daftarTahap[$foto->tahap]) }} sedang tidak tersedia">
+                                        <span class="rounded bg-krem-50/95 px-2 py-0.5 text-[11px] font-medium text-stone-700">Foto tidak tersedia</span>
+                                    </div>
+                                @endif
                                 <figcaption class="mt-2 text-xs">
                                     <span class="font-semibold text-marun-700">{{ $daftarTahap[$foto->tahap] }}</span>
                                     @if (filled($foto->keterangan))

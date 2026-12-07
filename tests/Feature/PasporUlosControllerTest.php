@@ -8,6 +8,7 @@ use App\Models\Penenun;
 use App\Models\Ulos;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
@@ -103,6 +104,8 @@ class PasporUlosControllerTest extends TestCase
 
     public function test_process_photos_are_listed_with_their_stage(): void
     {
+        Storage::fake('public');
+        Storage::disk('public')->put('foto-proses/alat.jpg', 'isi');
         $ulos = Ulos::factory()->terverifikasi()->create();
         $ulos->fotoProses()->create([
             'file_path' => 'foto-proses/alat.jpg',

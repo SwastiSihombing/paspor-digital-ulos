@@ -151,11 +151,14 @@ class Ulos extends Model
 
     /**
      * Foto sampul: foto tahap selesai bila ada, kalau tidak foto pertama.
+     * Foto yang berkasnya sudah hilang dari storage dilewati.
      * Memakai relasi fotoProses yang sudah dimuat.
      */
     public function fotoUtama(): ?FotoProses
     {
-        return $this->fotoProses->firstWhere('tahap', 'selesai') ?? $this->fotoProses->first();
+        $tersedia = $this->fotoProses->filter(fn (FotoProses $foto) => $foto->berkasAda());
+
+        return $tersedia->firstWhere('tahap', 'selesai') ?? $tersedia->first();
     }
 
     /**

@@ -1,6 +1,6 @@
 <x-layouts.publik :judul="'Ulos '.$motif->nama" :deskripsi="\Illuminate\Support\Str::limit('Ulos '.$motif->nama.': '.$motif->makna, 155)">
     <section class="relative">
-        @if ($motif->foto)
+        @if ($motif->fotoAda())
             <img src="{{ asset('storage/'.$motif->foto) }}" alt="Contoh ulos {{ $motif->nama }}" class="h-56 w-full object-cover sm:h-72">
         @else
             <div class="pola-motif h-40 w-full sm:h-56" role="img" aria-label="Ilustrasi corak ulos {{ $motif->nama }}"></div>

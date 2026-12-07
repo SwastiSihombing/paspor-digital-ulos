@@ -6,6 +6,7 @@ use Database\Factories\JenisUlosFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 class JenisUlos extends Model
 {
@@ -22,6 +23,14 @@ class JenisUlos extends Model
         'foto',
         'sumber_referensi',
     ];
+
+    /**
+     * Foto diisi dan berkasnya masih ada di storage. Lihat FotoProses::berkasAda().
+     */
+    public function fotoAda(): bool
+    {
+        return once(fn () => filled($this->foto) && Storage::disk('public')->exists($this->foto));
+    }
 
     public function ulos(): HasMany
     {

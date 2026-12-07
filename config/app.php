@@ -30,6 +30,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Proxy Tepercaya
+    |--------------------------------------------------------------------------
+    |
+    | Isi "*" atau daftar IP dipisah koma bila aplikasi berada di belakang
+    | proxy hosting, supaya IP pengunjung dan skema https terbaca benar.
+    |
+    */
+
+    'trusted_proxies' => env('TRUSTED_PROXIES'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------
     |
