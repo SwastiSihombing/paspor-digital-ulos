@@ -2,9 +2,15 @@
 
 namespace Tests\Feature\Publik;
 
+use App\Http\Requests\StoreKunjunganRequest;
 use App\Models\BookingKunjungan;
 use App\Models\Penenun;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\Events\TransactionBeginning;
+use Illuminate\Database\Events\TransactionCommitted;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\URL;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
@@ -26,7 +32,7 @@ class KunjunganControllerTest extends TestCase
         return Penenun::factory()->terverifikasi()->create([
             'nama' => 'Ibu Penenun',
             'terima_kunjungan' => true,
-            'hari_tersedia' => 'Rabu, Sabtu',
+            'hari_tersedia' => [3, 6],
             ...$ubahan,
         ]);
     }
@@ -149,7 +155,7 @@ class KunjunganControllerTest extends TestCase
      */
     #[TestWith([['terima_kunjungan' => false]])]
     #[TestWith([['status_verifikasi' => 'menunggu']])]
-    #[TestWith([['hari_tersedia' => null]])]
+    #[TestWith([['hari_tersedia' => []]])]
     public function test_penenun_not_accepting_visits_has_no_booking_form(array $ubahan): void
     {
         $penenun = $this->penenun($ubahan);
@@ -163,19 +169,145 @@ class KunjunganControllerTest extends TestCase
     public function test_booking_is_rate_limited_to_five_per_hour_per_ip(): void
     {
         $penenun = $this->penenun();
+        // Rabu dan Sabtu yang berbeda, supaya kuota satu booking per tanggal tidak ikut menolak.
+        $daftarTanggal = ['2026-12-09', '2026-12-12', '2026-12-16', '2026-12-19', '2026-12-23', '2026-12-26', '2026-12-30'];
 
-        foreach (range(1, 5) as $urutan) {
-            $this->post(route('kunjungan.store', $penenun), $this->dataBooking())->assertRedirect();
+        foreach (array_slice($daftarTanggal, 0, 5) as $tanggal) {
+            $this->post(route('kunjungan.store', $penenun), $this->dataBooking(['tanggal_kunjungan' => $tanggal]))
+                ->assertSessionHasNoErrors()
+                ->assertRedirect();
         }
 
-        $this->post(route('kunjungan.store', $penenun), $this->dataBooking())
+        $this->post(route('kunjungan.store', $penenun), $this->dataBooking(['tanggal_kunjungan' => $daftarTanggal[5]]))
             ->assertTooManyRequests()
             ->assertSee('Mohon tunggu sebentar');
         $this->assertDatabaseCount('booking_kunjungan', 5);
 
         // Satu jam kemudian bisa mengirim lagi.
         $this->travel(61)->minutes();
-        $this->post(route('kunjungan.store', $penenun), $this->dataBooking())->assertRedirect();
+        $this->post(route('kunjungan.store', $penenun), $this->dataBooking(['tanggal_kunjungan' => $daftarTanggal[6]]))
+            ->assertSessionHasNoErrors();
+        $this->assertDatabaseCount('booking_kunjungan', 6);
+    }
+
+    // ---- Kuota satu booking aktif per penenun per tanggal ----
+
+    #[TestWith(['menunggu'])]
+    #[TestWith(['dikonfirmasi'])]
+    public function test_date_with_an_active_booking_is_rejected(string $status): void
+    {
+        $penenun = $this->penenun();
+        BookingKunjungan::factory()->for($penenun)->status($status)->create(['tanggal_kunjungan' => '2026-12-09']);
+
+        $this->post(route('kunjungan.store', $penenun), $this->dataBooking(['tanggal_kunjungan' => '2026-12-09']))
+            ->assertSessionHasErrors([
+                'tanggal_kunjungan' => 'Tanggal 09 Desember 2026 sudah dipesan pengunjung lain. Silakan pilih tanggal lain.',
+            ]);
+
+        $this->assertDatabaseCount('booking_kunjungan', 1);
+    }
+
+    #[TestWith(['selesai'])]
+    #[TestWith(['dibatalkan'])]
+    public function test_date_is_free_again_when_the_booking_is_no_longer_active(string $status): void
+    {
+        $penenun = $this->penenun();
+        BookingKunjungan::factory()->for($penenun)->status($status)->create(['tanggal_kunjungan' => '2026-12-09']);
+
+        $this->post(route('kunjungan.store', $penenun), $this->dataBooking(['tanggal_kunjungan' => '2026-12-09']))
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseCount('booking_kunjungan', 2);
+    }
+
+    public function test_booking_of_another_penenun_on_the_same_date_does_not_count(): void
+    {
+        $penenun = $this->penenun();
+        BookingKunjungan::factory()->for($this->penenun(['nama' => 'Penenun Lain']))->create(['tanggal_kunjungan' => '2026-12-09']);
+
+        $this->post(route('kunjungan.store', $penenun), $this->dataBooking(['tanggal_kunjungan' => '2026-12-09']))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(1, $penenun->bookingKunjungan()->count());
+    }
+
+    public function test_form_lists_dates_that_are_already_taken(): void
+    {
+        $penenun = $this->penenun();
+        BookingKunjungan::factory()->for($penenun)->create(['tanggal_kunjungan' => '2026-12-12']);
+        BookingKunjungan::factory()->for($penenun)->status('dikonfirmasi')->create(['tanggal_kunjungan' => '2026-12-09']);
+        BookingKunjungan::factory()->for($penenun)->status('dibatalkan')->create(['tanggal_kunjungan' => '2026-12-16']);
+        // Sudah lewat, tidak perlu ditampilkan.
+        BookingKunjungan::factory()->for($penenun)->status('dikonfirmasi')->create(['tanggal_kunjungan' => '2026-12-05']);
+
+        $respons = $this->get(route('kunjungan.create', $penenun))->assertOk();
+
+        $this->assertSame(['2026-12-09', '2026-12-12'], $respons->viewData('tanggalTerisi'));
+        $respons->assertSeeInOrder(['Tanggal yang sudah terisi', 'Rab, 09 Des 2026', 'Sab, 12 Des 2026'])
+            ->assertDontSee('16 Des 2026');
+    }
+
+    public function test_form_says_when_no_date_is_taken(): void
+    {
+        $this->get(route('kunjungan.create', $this->penenun()))
+            ->assertOk()
+            ->assertSee('Belum ada. Semua hari tersedia masih bisa dipesan.');
+    }
+
+    /**
+     * Dua kiriman bersamaan: keduanya lolos validasi form, lalu kiriman lain
+     * tersimpan lebih dulu tepat sebelum kiriman ini menyimpan. Pemeriksaan
+     * ulang di dalam transaksi berkunci harus menolaknya.
+     */
+    public function test_concurrent_submission_that_passed_validation_is_rejected_inside_the_transaction(): void
+    {
+        $penenun = $this->penenun();
+
+        // Berjalan setelah validasi form selesai, tepat sebelum controller menyimpan.
+        $this->app->afterResolving(StoreKunjunganRequest::class, function (StoreKunjunganRequest $request) use ($penenun): void {
+            // Bukti bahwa validasi form (termasuk cek kuota) sudah lolos sebelum booking pesaing masuk.
+            $this->assertSame('2026-12-09', $request->validated('tanggal_kunjungan'));
+
+            BookingKunjungan::factory()->for($penenun)->create([
+                'nama_pengunjung' => 'Pengunjung Lebih Cepat',
+                'tanggal_kunjungan' => '2026-12-09',
+            ]);
+        });
+
+        $this->post(route('kunjungan.store', $penenun), $this->dataBooking(['tanggal_kunjungan' => '2026-12-09']))
+            ->assertSessionHasErrors([
+                'tanggal_kunjungan' => 'Tanggal 09 Desember 2026 sudah dipesan pengunjung lain. Silakan pilih tanggal lain.',
+            ]);
+
+        $this->assertSame(['Pengunjung Lebih Cepat'], BookingKunjungan::pluck('nama_pengunjung')->all());
+    }
+
+    public function test_lock_check_and_insert_happen_inside_one_transaction(): void
+    {
+        $penenun = $this->penenun();
+        $urutan = [];
+        Event::listen(TransactionBeginning::class, function () use (&$urutan): void {
+            $urutan[] = 'mulai transaksi';
+        });
+        Event::listen(TransactionCommitted::class, function () use (&$urutan): void {
+            $urutan[] = 'selesai transaksi';
+        });
+        DB::listen(function (QueryExecuted $query) use (&$urutan): void {
+            $urutan[] = $query->sql;
+        });
+
+        $this->post(route('kunjungan.store', $penenun), $this->dataBooking())->assertSessionHasNoErrors();
+
+        // Ambil bagian dari transaksi penyimpanan saja (transaksi terakhir yang dimulai).
+        $awal = array_search('mulai transaksi', array_reverse($urutan, true), true);
+        $dalamTransaksi = array_slice($urutan, $awal);
+
+        // SQLite mengabaikan FOR UPDATE, jadi yang diuji di sini adalah urutannya:
+        // kunci baris penenun, periksa tanggal, simpan, lalu commit.
+        $this->assertStringContainsString('from "penenun" where "penenun"."id" = ?', $dalamTransaksi[1]);
+        $this->assertStringContainsString('from "booking_kunjungan"', $dalamTransaksi[2]);
+        $this->assertStringStartsWith('insert into "booking_kunjungan"', $dalamTransaksi[3]);
+        $this->assertSame('selesai transaksi', $dalamTransaksi[4]);
     }
 
     public function test_status_and_penenun_cannot_be_injected(): void

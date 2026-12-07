@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\BookingKunjungan;
 use App\Models\FotoProses;
+use App\Models\JenisUlos;
 use App\Models\Penenun;
 use App\Models\Ulos;
 use App\Models\User;
@@ -40,7 +41,7 @@ class DatabaseSeederTest extends TestCase
 
         $this->assertNotContains(null, $daftarSlug);
         $this->assertSame($daftarSlug->count(), $daftarSlug->unique()->count());
-        $this->assertContains('penenun-contoh-satu-fiktif', $daftarSlug);
+        $this->assertContains('rosdiana-simbolon', $daftarSlug);
     }
 
     public function test_every_published_passport_meets_the_publishing_rules(): void
@@ -80,5 +81,26 @@ class DatabaseSeederTest extends TestCase
     {
         $this->assertSame(['admin', 'verifikator'], User::orderBy('role')->pluck('role')->all());
         $this->assertSame(5, BookingKunjungan::count());
+    }
+
+    public function test_sample_penenun_have_distinct_initials(): void
+    {
+        $daftarInisial = Penenun::pluck('nama')->map(fn (string $nama) => mb_substr($nama, 0, 1));
+
+        $this->assertSame($daftarInisial->count(), $daftarInisial->unique()->count());
+        $this->assertSame([], Penenun::where('nama', 'like', '%Contoh%')->pluck('nama')->all());
+    }
+
+    public function test_every_motif_has_a_linked_source(): void
+    {
+        foreach (JenisUlos::all() as $motif) {
+            $this->assertMatchesRegularExpression('~https://\S+~', $motif->sumber_referensi, $motif->nama);
+            $this->assertStringNotContainsString('Perlu diverifikasi', $motif->sumber_referensi);
+        }
+    }
+
+    public function test_sample_penenun_store_available_days_as_arrays(): void
+    {
+        $this->assertSame(['Senin', 'Rabu', 'Sabtu'], Penenun::where('nama', 'Rosdiana Simbolon')->sole()->namaHariTersedia());
     }
 }

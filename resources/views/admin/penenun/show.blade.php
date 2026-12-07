@@ -44,7 +44,7 @@
                 'Kecamatan' => $penenun->kecamatan,
                 'Kabupaten' => $penenun->kabupaten,
                 'Terima kunjungan' => $penenun->terima_kunjungan ? 'Ya' : 'Tidak',
-                'Hari tersedia' => $penenun->hari_tersedia,
+                'Hari tersedia' => implode(', ', $penenun->namaHariTersedia()),
                 'Diverifikasi oleh' => $penenun->verifikator?->name,
                 'Tanggal verifikasi' => $penenun->tanggal_verifikasi?->translatedFormat('d F Y'),
             ] as $label => $isi)

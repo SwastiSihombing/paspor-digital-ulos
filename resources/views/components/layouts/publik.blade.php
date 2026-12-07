@@ -111,6 +111,9 @@
             </div>
             <div class="border-t border-white/10 px-4 py-5 text-center text-xs text-krem-200/60">
                 &copy; {{ now()->year }} Paspor Digital Ulos &middot; Menjaga cerita di balik setiap helai ulos
+                @if (config('app.demo_notice'))
+                    <p class="mt-2 text-krem-200/80">Data penenun di situs ini adalah data contoh untuk keperluan demo.</p>
+                @endif
             </div>
         </footer>
     </body>

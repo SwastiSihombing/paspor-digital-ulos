@@ -19,8 +19,20 @@
             x-data="{
                 tanggal: @js(old('tanggal_kunjungan', '')),
                 hariTersedia: @js($penenun->daftarHariTersedia()),
+                tanggalTerisi: @js($tanggalTerisi),
                 namaHari: ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'],
                 get hariDipilih() { return this.tanggal ? new Date(this.tanggal + 'T00:00:00').getDay() : null },
+                get pesanTanggal() {
+                    if (this.hariDipilih === null) return null;
+                    const hari = 'Hari ' + this.namaHari[this.hariDipilih];
+                    if (! this.hariTersedia.includes(this.hariDipilih)) {
+                        return { baik: false, teks: hari + ': penenun tidak menerima kunjungan. Pilih hari {{ implode(', ', $hariTersedia) }}.' };
+                    }
+                    if (this.tanggalTerisi.includes(this.tanggal)) {
+                        return { baik: false, teks: 'Tanggal ini sudah dipesan pengunjung lain. Silakan pilih tanggal lain.' };
+                    }
+                    return { baik: true, teks: hari + ': penenun tersedia.' };
+                },
             }">
             @csrf
 
@@ -38,11 +50,8 @@
                 <div>
                     <x-input name="tanggal_kunjungan" label="Tanggal kunjungan" type="date" :wajib="true" x-model="tanggal"
                         :min="today()->addDay()->toDateString()" :max="$tanggalTerakhir->toDateString()" />
-                    <p class="mt-1 text-xs" x-cloak x-show="hariDipilih !== null" aria-live="polite"
-                        :class="hariTersedia.includes(hariDipilih) ? 'text-emerald-700' : 'text-red-700'"
-                        x-text="hariTersedia.includes(hariDipilih)
-                            ? 'Hari ' + namaHari[hariDipilih] + ': penenun tersedia.'
-                            : 'Hari ' + namaHari[hariDipilih] + ': penenun tidak menerima kunjungan. Pilih hari {{ implode(', ', $hariTersedia) }}.'"></p>
+                    <p class="mt-1 text-xs" x-cloak x-show="pesanTanggal" aria-live="polite"
+                        :class="pesanTanggal?.baik ? 'text-emerald-700' : 'text-red-700'" x-text="pesanTanggal?.teks"></p>
                 </div>
                 <x-select name="jumlah_orang" label="Jumlah orang" :wajib="true"
                     :pilihan="[1 => '1 orang', 2 => '2 orang', 3 => '3 orang', 4 => '4 orang']" />
@@ -104,6 +113,22 @@
                     @endforeach
                 </ul>
                 <p class="mt-2 text-xs text-stone-500">Bisa dipesan mulai besok sampai {{ $tanggalTerakhir->translatedFormat('d F Y') }}. Maksimal 4 orang per booking.</p>
+            </div>
+
+            <div>
+                <p class="text-sm font-semibold">Tanggal yang sudah terisi</p>
+                @if ($tanggalTerisi === [])
+                    <p class="mt-1 text-sm text-stone-600">Belum ada. Semua hari tersedia masih bisa dipesan.</p>
+                @else
+                    <p class="mt-1 text-xs text-stone-500">Penenun menerima satu rombongan per hari.</p>
+                    <ul class="mt-2 flex flex-wrap gap-2" aria-label="Tanggal yang sudah dipesan">
+                        @foreach ($tanggalTerisi as $tanggal)
+                            <li class="rounded-full bg-stone-100 px-3 py-1 text-xs font-medium text-stone-500 line-through decoration-stone-400">
+                                {{ \Illuminate\Support\Carbon::parse($tanggal)->translatedFormat('D, d M Y') }}
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
             </div>
 
             <div class="border-t border-krem-200 pt-5">

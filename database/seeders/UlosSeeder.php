@@ -27,30 +27,30 @@ class UlosSeeder extends Seeder
 
         // [penenun, jenis, warna, lama (hari), tanggal selesai, harga (Rp), status, foto [berkas => tahap]]
         $daftarUlos = [
-            ['Satu', 'Ragi Hotang', 'Merah marun', 21, '2026-10-05', 850000, 'terverifikasi', [
+            ['pertama', 'Ragi Hotang', 'Merah marun', 21, '2026-10-05', 850000, 'terverifikasi', [
                 'alat-tenun-1.jpg' => 'di_alat_tenun',
                 'ulos-selesai.jpg' => 'selesai',
             ]],
-            ['Satu', 'Sadum', 'Merah cerah', 14, '2026-10-20', 600000, 'terverifikasi', [
+            ['pertama', 'Sadum', 'Merah cerah', 14, '2026-10-20', 600000, 'terverifikasi', [
                 'alat-tenun-2.jpg' => 'di_alat_tenun',
             ]],
-            ['Dua', 'Ragidup', 'Merah dan hitam', 45, '2026-11-01', 2500000, 'terverifikasi', [
+            ['kedua', 'Ragidup', 'Merah dan hitam', 45, '2026-11-01', 2500000, 'terverifikasi', [
                 'alat-tenun-1.jpg' => 'di_alat_tenun',
                 'alat-tenun-2.jpg' => 'di_alat_tenun',
                 'ulos-selesai.jpg' => 'selesai',
             ]],
             // Draft yang sudah memenuhi syarat, untuk mencoba tombol Terbitkan Paspor.
-            ['Dua', 'Sibolang', 'Biru tua', 18, '2026-11-15', 700000, 'draft', [
+            ['kedua', 'Sibolang', 'Biru tua', 18, '2026-11-15', 700000, 'draft', [
                 'alat-tenun-2.jpg' => 'di_alat_tenun',
             ]],
             // Draft yang belum memenuhi syarat: penenun belum terverifikasi dan belum ada foto.
-            ['Tiga', 'Mangiring', 'Merah bata', null, null, null, 'draft', []],
+            ['ketiga', 'Mangiring', 'Merah bata', null, null, null, 'draft', []],
         ];
 
-        foreach ($daftarUlos as $index => [$nomorPenenun, $namaJenis, $warna, $lama, $tanggal, $harga, $status, $daftarFoto]) {
+        foreach ($daftarUlos as $index => [$urutanPenenun, $namaJenis, $warna, $lama, $tanggal, $harga, $status, $daftarFoto]) {
             $ulos = Ulos::create([
                 'kode_paspor' => sprintf('PDU-2026-%04d', $index + 1),
-                'penenun_id' => $penenun["Penenun Contoh {$nomorPenenun} (Fiktif)"],
+                'penenun_id' => $penenun[PenenunSeeder::NAMA[$urutanPenenun]],
                 'jenis_ulos_id' => $jenis[$namaJenis],
                 'bahan' => 'Benang katun',
                 'ukuran' => '200 x 70 cm',

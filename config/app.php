@@ -17,6 +17,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Keterangan Data Contoh
+    |--------------------------------------------------------------------------
+    |
+    | Bila aktif, footer halaman publik menampilkan keterangan bahwa data
+    | penenun adalah data contoh. Matikan dengan APP_DEMO_NOTICE=false
+    | setelah situs berisi data penenun sungguhan.
+    |
+    */
+
+    'demo_notice' => (bool) env('APP_DEMO_NOTICE', true),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------
     |

@@ -77,4 +77,20 @@ class BerandaControllerTest extends TestCase
             ->assertSeeInOrder(['Beranda', 'Cek Paspor', 'Penenun', 'Motif Ulos'])
             ->assertSee('href="'.route('motif.index').'"', false);
     }
+
+    public function test_demo_notice_is_shown_in_the_footer_by_default(): void
+    {
+        $this->get(route('beranda'))
+            ->assertOk()
+            ->assertSee('Data penenun di situs ini adalah data contoh untuk keperluan demo.');
+    }
+
+    public function test_demo_notice_can_be_turned_off(): void
+    {
+        config(['app.demo_notice' => false]);
+
+        $this->get(route('beranda'))
+            ->assertOk()
+            ->assertDontSee('data contoh untuk keperluan demo');
+    }
 }

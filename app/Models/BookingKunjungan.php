@@ -3,9 +3,12 @@
 namespace App\Models;
 
 use Database\Factories\BookingKunjunganFactory;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
 class BookingKunjungan extends Model
 {
@@ -37,6 +40,14 @@ class BookingKunjungan extends Model
         'dikonfirmasi' => ['selesai', 'dibatalkan'],
     ];
 
+    /**
+     * Booking yang masih memakai jatah tanggal. Satu penenun hanya boleh punya
+     * satu booking aktif per tanggal.
+     *
+     * @var list<string>
+     */
+    public const STATUS_AKTIF = ['menunggu', 'dikonfirmasi'];
+
     protected $table = 'booking_kunjungan';
 
     protected $fillable = [
@@ -64,6 +75,38 @@ class BookingKunjungan extends Model
     public function penenun(): BelongsTo
     {
         return $this->belongsTo(Penenun::class, 'penenun_id');
+    }
+
+    /**
+     * Booking aktif milik penenun tertentu.
+     */
+    #[Scope]
+    protected function aktifUntuk(Builder $query, int $penenunId): void
+    {
+        $query->where('penenun_id', $penenunId)->whereIn('status', self::STATUS_AKTIF);
+    }
+
+    public static function tanggalSudahTerisi(int $penenunId, string $tanggal): bool
+    {
+        return static::query()->aktifUntuk($penenunId)->whereDate('tanggal_kunjungan', $tanggal)->exists();
+    }
+
+    /**
+     * Tanggal (Y-m-d) yang sudah terisi booking aktif dalam rentang tertentu.
+     *
+     * @return list<string>
+     */
+    public static function daftarTanggalTerisi(int $penenunId, Carbon $dari, Carbon $sampai): array
+    {
+        return static::query()->aktifUntuk($penenunId)
+            ->whereDate('tanggal_kunjungan', '>=', $dari->toDateString())
+            ->whereDate('tanggal_kunjungan', '<=', $sampai->toDateString())
+            ->orderBy('tanggal_kunjungan')
+            ->pluck('tanggal_kunjungan')
+            ->map(fn (Carbon $tanggal) => $tanggal->toDateString())
+            ->unique()
+            ->values()
+            ->all();
     }
 
     public function bisaBerubahMenjadi(string $statusTujuan): bool

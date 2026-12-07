@@ -59,4 +59,38 @@ class MotifControllerTest extends TestCase
     {
         $this->get('/motif/999')->assertNotFound();
     }
+
+    public function test_sources_are_listed_as_clickable_links_one_per_line(): void
+    {
+        $motif = JenisUlos::factory()->create([
+            'sumber_referensi' => "Desiani (2022). Jurnal Ilmu Budaya. https://contoh.test/a?b=1&c=2\nBuku tanpa tautan",
+        ]);
+
+        $this->get(route('motif.show', $motif))
+            ->assertOk()
+            ->assertSee('<a href="https://contoh.test/a?b=1&amp;c=2" target="_blank" rel="noopener noreferrer"', false)
+            ->assertSeeInOrder(['<li>Desiani (2022). Jurnal Ilmu Budaya.', '<li>Buku tanpa tautan</li>'], false);
+    }
+
+    public function test_html_in_sources_is_escaped_and_only_http_links_are_made(): void
+    {
+        $motif = JenisUlos::factory()->create([
+            'sumber_referensi' => '<script>alert(1)</script> javascript:alert(2) https://contoh.test/x"onmouseover="alert(3)',
+        ]);
+
+        $html = $this->get(route('motif.show', $motif))->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('<script>alert(1)</script>', $html);
+        $this->assertStringNotContainsString('href="javascript:', $html);
+        $this->assertStringNotContainsString('"onmouseover="', $html);
+    }
+
+    public function test_source_section_is_hidden_when_empty(): void
+    {
+        $motif = JenisUlos::factory()->create(['sumber_referensi' => null]);
+
+        $this->get(route('motif.show', $motif))
+            ->assertOk()
+            ->assertDontSee('>Sumber</h2>', false);
+    }
 }

@@ -30,7 +30,7 @@ class PenenunControllerTest extends TestCase
             'cerita' => 'Cerita uji.',
             'no_whatsapp' => '6281234567890',
             'terima_kunjungan' => '1',
-            'hari_tersedia' => 'Senin',
+            'hari_tersedia' => ['1'],
             ...$ubahan,
         ];
     }
@@ -352,7 +352,7 @@ class PenenunControllerTest extends TestCase
      * @param  array<string, mixed>  $ubahan
      */
     #[TestWith([['cerita' => 'Cerita baru.']])]
-    #[TestWith([['hari_tersedia' => 'Minggu']])]
+    #[TestWith([['hari_tersedia' => ['0']]])]
     #[TestWith([['terima_kunjungan' => '0']])]
     #[TestWith([[]])]
     public function test_changing_non_identity_fields_keeps_verification(array $ubahan): void
@@ -392,6 +392,89 @@ class PenenunControllerTest extends TestCase
             ->assertSessionHas('sukses', 'Data penenun berhasil diperbarui.');
 
         $this->assertSame('menunggu', $penenun->refresh()->status_verifikasi);
+    }
+
+    // ---- Checkbox hari tersedia ----
+
+    public function test_checked_days_are_saved_as_sorted_json_array(): void
+    {
+        $this->actingAs($this->admin())
+            ->post(route('admin.penenun.store'), $this->dataPenenun(['hari_tersedia' => ['6', '0', '3']]))
+            ->assertSessionHasNoErrors();
+
+        $penenun = Penenun::sole();
+        $this->assertSame('[0,3,6]', $penenun->getRawOriginal('hari_tersedia'));
+        $this->assertSame(['Rabu', 'Sabtu', 'Minggu'], $penenun->namaHariTersedia());
+    }
+
+    public function test_at_least_one_day_is_required_when_accepting_visits(): void
+    {
+        $data = $this->dataPenenun();
+        unset($data['hari_tersedia']);
+
+        $this->actingAs($this->admin())
+            ->post(route('admin.penenun.store'), $data)
+            ->assertSessionHasErrors(['hari_tersedia' => 'Pilih minimal satu hari kunjungan bila penenun menerima kunjungan.']);
+
+        $this->assertDatabaseCount('penenun', 0);
+    }
+
+    public function test_days_are_optional_when_not_accepting_visits(): void
+    {
+        $data = $this->dataPenenun();
+        unset($data['hari_tersedia'], $data['terima_kunjungan']);
+
+        $this->actingAs($this->admin())
+            ->post(route('admin.penenun.store'), $data)
+            ->assertSessionHasNoErrors();
+
+        $penenun = Penenun::sole();
+        $this->assertFalse($penenun->terima_kunjungan);
+        $this->assertNull($penenun->getRawOriginal('hari_tersedia'));
+    }
+
+    /**
+     * @param  array<int, mixed>|string  $hari
+     */
+    #[TestWith([['7']])]
+    #[TestWith([['-1']])]
+    #[TestWith([['senin']])]
+    #[TestWith([['1', '1']])]
+    #[TestWith(['Senin, Rabu'])]
+    public function test_unknown_day_values_are_rejected(array|string $hari): void
+    {
+        $this->actingAs($this->admin())
+            ->post(route('admin.penenun.store'), $this->dataPenenun(['hari_tersedia' => $hari]))
+            ->assertSessionHasErrors();
+
+        $this->assertDatabaseCount('penenun', 0);
+    }
+
+    public function test_unchecking_all_days_on_update_clears_them(): void
+    {
+        $penenun = Penenun::factory()->create(['terima_kunjungan' => true, 'hari_tersedia' => [1, 3]]);
+        $data = $this->dataPenenun();
+        unset($data['hari_tersedia'], $data['terima_kunjungan']);
+
+        $this->actingAs($this->admin())->put(route('admin.penenun.update', $penenun), $data)->assertSessionHasNoErrors();
+
+        $this->assertSame([], $penenun->refresh()->hari_tersedia);
+    }
+
+    public function test_edit_form_shows_seven_day_checkboxes_with_saved_days_checked(): void
+    {
+        $penenun = Penenun::factory()->create(['terima_kunjungan' => true, 'hari_tersedia' => [3, 6]]);
+
+        $html = $this->actingAs($this->admin())
+            ->get(route('admin.penenun.edit', $penenun))
+            ->assertOk()
+            ->assertSeeInOrder(['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'])
+            ->getContent();
+
+        $this->assertSame(7, substr_count($html, 'name="hari_tersedia[]"'));
+        $this->assertMatchesRegularExpression('/name="hari_tersedia\[\]" value="3"[^>]*checked/s', $html);
+        $this->assertMatchesRegularExpression('/name="hari_tersedia\[\]" value="6"[^>]*checked/s', $html);
+        $this->assertDoesNotMatchRegularExpression('/name="hari_tersedia\[\]" value="1"[^>]*checked/s', $html);
     }
 
     public function test_html_in_the_name_is_escaped(): void

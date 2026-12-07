@@ -21,7 +21,7 @@ class PasporUlosControllerTest extends TestCase
             'nama' => 'Penenun Uji',
             'kecamatan' => 'Simanindo',
             'terima_kunjungan' => true,
-            'hari_tersedia' => 'Sabtu',
+            'hari_tersedia' => [6],
         ]);
         $jenis = JenisUlos::factory()->create(['nama' => 'Ragi Hotang', 'makna' => 'Ikatan yang kuat.']);
         $ulos = Ulos::factory()->terverifikasi()->for($penenun)->for($jenis)->create([

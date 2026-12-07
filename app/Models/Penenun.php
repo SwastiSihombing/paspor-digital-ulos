@@ -5,6 +5,7 @@ namespace App\Models;
 use Database\Factories\PenenunFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -86,6 +87,23 @@ class Penenun extends Model
     }
 
     /**
+     * Disimpan sebagai JSON berisi nomor hari unik yang terurut, misalnya [1,3,6].
+     * Tanpa hari yang dipilih disimpan sebagai null.
+     */
+    protected function hariTersedia(): Attribute
+    {
+        return Attribute::make(
+            get: fn (?string $nilai): array => $nilai === null ? [] : array_map('intval', json_decode($nilai, true) ?: []),
+            set: function (?array $nilai): ?string {
+                $hari = array_values(array_unique(array_map('intval', $nilai ?? [])));
+                sort($hari);
+
+                return $hari === [] ? null : json_encode($hari);
+            },
+        );
+    }
+
+    /**
      * Slug dari nama. Bila sudah dipakai, diberi akhiran -2, -3, dan seterusnya.
      */
     public static function buatSlugUnik(string $nama): string
@@ -112,19 +130,15 @@ class Penenun extends Model
     }
 
     /**
-     * Nomor hari (0 = Minggu) yang disebut di kolom hari_tersedia.
-     * Kolom ini teks bebas, misalnya "Senin, Rabu, Sabtu" atau "jum'at & minggu".
+     * Nomor hari (0 = Minggu) dari kolom hari_tersedia, diurutkan Senin sampai Minggu.
      *
      * @return list<int>
      */
     public function daftarHariTersedia(): array
     {
-        $teks = Str::lower(str_replace(["'", '’'], '', (string) $this->hari_tersedia));
-        $teks = str_replace('ahad', 'minggu', $teks);
-
         return array_values(array_filter(
             array_keys(self::NAMA_HARI),
-            fn (int $hari) => preg_match('/\b'.Str::lower(self::NAMA_HARI[$hari]).'\b/u', $teks) === 1,
+            fn (int $hari) => in_array($hari, $this->hari_tersedia, true),
         ));
     }
 

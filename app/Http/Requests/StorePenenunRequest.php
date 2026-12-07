@@ -17,8 +17,12 @@ class StorePenenunRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        // Checkbox yang tidak dicentang tidak dikirim browser, jadi diisi false.
-        $this->merge(['terima_kunjungan' => $this->boolean('terima_kunjungan')]);
+        // Checkbox yang tidak dicentang tidak dikirim browser, jadi diisi false
+        // untuk terima_kunjungan dan daftar kosong untuk hari_tersedia.
+        $this->merge([
+            'terima_kunjungan' => $this->boolean('terima_kunjungan'),
+            'hari_tersedia' => $this->input('hari_tersedia', []),
+        ]);
     }
 
     /**
@@ -38,7 +42,8 @@ class StorePenenunRequest extends FormRequest
             'cerita' => ['nullable', 'string', 'max:5000'],
             'no_whatsapp' => ['required', 'string', 'regex:/^62[0-9]{8,13}$/'],
             'terima_kunjungan' => ['required', 'boolean'],
-            'hari_tersedia' => ['nullable', 'string', 'max:255'],
+            'hari_tersedia' => ['array', 'required_if_accepted:terima_kunjungan'],
+            'hari_tersedia.*' => ['integer', 'between:0,6', 'distinct'],
         ];
     }
 
@@ -49,6 +54,9 @@ class StorePenenunRequest extends FormRequest
     {
         return [
             'no_whatsapp.regex' => 'Nomor WhatsApp hanya boleh angka, diawali 62, total 10 sampai 15 digit.',
+            'hari_tersedia.required_if_accepted' => 'Pilih minimal satu hari kunjungan bila penenun menerima kunjungan.',
+            'hari_tersedia.array' => 'Pilihan hari kunjungan tidak dikenal.',
+            'hari_tersedia.*' => 'Pilihan hari kunjungan tidak dikenal.',
         ];
     }
 }

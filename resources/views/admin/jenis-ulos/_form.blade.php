@@ -5,7 +5,10 @@
 
 <x-textarea name="makna" label="Makna" :value="$jenisUlos->makna" :wajib="true" />
 <x-textarea name="penggunaan_adat" label="Penggunaan adat" :value="$jenisUlos->penggunaan_adat" />
-<x-textarea name="sumber_referensi" label="Sumber referensi" :value="$jenisUlos->sumber_referensi" rows="2" />
+<div>
+    <x-textarea name="sumber_referensi" label="Sumber referensi" :value="$jenisUlos->sumber_referensi" rows="4" />
+    <p class="mt-1 text-xs text-stone-500">Satu sumber per baris. Alamat yang diawali http:// atau https:// tampil sebagai tautan di halaman publik.</p>
+</div>
 
 <x-input name="foto" label="Foto" type="file" accept="image/jpeg,image/png,image/webp"
     bantuan="JPG, PNG, atau WEBP. Maksimal 2 MB." />

@@ -57,6 +57,7 @@ class StoreKunjunganRequest extends FormRequest
                 'after_or_equal:tomorrow',
                 'before_or_equal:'.self::tanggalTerakhir()->toDateString(),
                 $this->aturanHariTersedia(),
+                $this->aturanTanggalBelumTerisi(),
             ],
             'jumlah_orang' => ['required', 'integer', 'min:1', 'max:4'],
             'jenis_kegiatan' => ['required', Rule::in(array_keys(BookingKunjungan::DAFTAR_KEGIATAN))],
@@ -88,6 +89,25 @@ class StoreKunjunganRequest extends FormRequest
     public function penenun(): Penenun
     {
         return $this->route('penenun');
+    }
+
+    public static function pesanTanggalTerisi(string $tanggal): string
+    {
+        return 'Tanggal '.Carbon::parse($tanggal)->translatedFormat('d F Y')
+            .' sudah dipesan pengunjung lain. Silakan pilih tanggal lain.';
+    }
+
+    /**
+     * Pemeriksaan awal supaya pengunjung langsung mendapat pesan yang jelas.
+     * Pemeriksaan penentu tetap dilakukan lagi di dalam transaksi saat menyimpan.
+     */
+    private function aturanTanggalBelumTerisi(): Closure
+    {
+        return function (string $atribut, mixed $nilai, Closure $gagal): void {
+            if (BookingKunjungan::tanggalSudahTerisi($this->penenun()->id, $nilai)) {
+                $gagal(self::pesanTanggalTerisi($nilai));
+            }
+        };
     }
 
     private function aturanHariTersedia(): Closure

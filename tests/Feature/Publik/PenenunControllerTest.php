@@ -78,7 +78,7 @@ class PenenunControllerTest extends TestCase
             'kabupaten' => 'Samosir',
             'cerita' => 'Menenun sejak kecil.',
             'terima_kunjungan' => true,
-            'hari_tersedia' => 'Senin, Sabtu',
+            'hari_tersedia' => [1, 6],
         ]);
         Ulos::factory()->terverifikasi()->for($penenun)->create(['kode_paspor' => 'PDU-2026-0001']);
         Ulos::factory()->for($penenun)->create(['kode_paspor' => 'PDU-2026-0002']);
@@ -112,7 +112,7 @@ class PenenunControllerTest extends TestCase
         $penenun = Penenun::factory()->terverifikasi()->create([
             'no_whatsapp' => '6281299887766',
             'terima_kunjungan' => true,
-            'hari_tersedia' => 'Senin',
+            'hari_tersedia' => [1],
         ]);
         $ulos = Ulos::factory()->terverifikasi()->for($penenun)->create();
 
@@ -130,19 +130,31 @@ class PenenunControllerTest extends TestCase
 
     // ---- Hari tersedia ----
 
-    /**
-     * @param  list<int>  $harapan
-     */
-    #[TestWith(['Senin, Rabu, Sabtu', [1, 3, 6]])]
-    #[TestWith(["jum'at & minggu", [5, 0]])]
-    #[TestWith(['Setiap SABTU dan Ahad', [6, 0]])]
-    #[TestWith(['Selasa-Kamis', [2, 4]])]
-    #[TestWith(['', []])]
-    #[TestWith(['kapan saja', []])]
-    public function test_available_days_are_read_from_free_text(string $teks, array $harapan): void
+    public function test_days_are_stored_as_sorted_unique_json_and_shown_monday_first(): void
     {
-        $penenun = new Penenun(['hari_tersedia' => $teks]);
+        $penenun = Penenun::factory()->create(['hari_tersedia' => ['6', 0, 3, 3]]);
 
-        $this->assertSame($harapan, $penenun->daftarHariTersedia());
+        $this->assertSame('[0,3,6]', $penenun->getRawOriginal('hari_tersedia'));
+        $this->assertSame([0, 3, 6], $penenun->refresh()->hari_tersedia);
+        $this->assertSame([3, 6, 0], $penenun->daftarHariTersedia());
+        $this->assertSame(['Rabu', 'Sabtu', 'Minggu'], $penenun->namaHariTersedia());
+    }
+
+    public function test_no_days_are_stored_as_null(): void
+    {
+        $penenun = Penenun::factory()->create(['hari_tersedia' => []]);
+
+        $this->assertNull($penenun->getRawOriginal('hari_tersedia'));
+        $this->assertSame([], $penenun->refresh()->daftarHariTersedia());
+        $this->assertFalse($penenun->menerimaBooking());
+    }
+
+    public function test_public_profile_lists_available_day_names(): void
+    {
+        $penenun = Penenun::factory()->terverifikasi()->create(['terima_kunjungan' => true, 'hari_tersedia' => [0, 5]]);
+
+        $this->get(route('penenun.show', $penenun))
+            ->assertOk()
+            ->assertSeeInOrder(['Hari kunjungan tersedia', 'Jumat', 'Minggu'], false);
     }
 }

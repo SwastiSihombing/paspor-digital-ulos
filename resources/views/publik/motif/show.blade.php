@@ -30,7 +30,7 @@
             @if (filled($motif->sumber_referensi))
                 <section class="mt-8 border-t border-krem-200 pt-6">
                     <h2 class="text-sm font-semibold tracking-wider text-stone-500 uppercase">Sumber</h2>
-                    <p class="mt-2 text-sm leading-relaxed whitespace-pre-line text-stone-600">{{ $motif->sumber_referensi }}</p>
+                    <x-publik.daftar-sumber :teks="$motif->sumber_referensi" class="mt-3" />
                 </section>
             @endif
         </article>
