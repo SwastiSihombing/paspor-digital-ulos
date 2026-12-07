@@ -25,3 +25,10 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# File asisten AI (dipakai lokal saja, tidak ikut repo)
+/CLAUDE.md
+/AGENTS.md
+/boost.json
+/.mcp.json
+/.ai
