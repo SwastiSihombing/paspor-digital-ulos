@@ -20,6 +20,14 @@ class Penenun extends Model
         'ditolak' => 'Ditolak',
     ];
 
+    /**
+     * Kolom yang diperiksa saat verifikasi. Bila salah satunya berubah,
+     * penenun harus diverifikasi ulang.
+     *
+     * @var list<string>
+     */
+    public const KOLOM_IDENTITAS = ['nama', 'desa', 'kecamatan', 'kabupaten', 'no_whatsapp'];
+
     protected $table = 'penenun';
 
     protected $fillable = [

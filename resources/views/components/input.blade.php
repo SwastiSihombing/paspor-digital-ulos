@@ -13,7 +13,7 @@
         @required($wajib)
         {{ $attributes->class([
             'mt-1 block w-full rounded-md text-sm',
-            'border-krem-200 bg-white focus:border-marun-600 focus:ring-marun-600' => $type !== 'file',
+            'border-krem-200 bg-white focus:border-marun-600 focus:ring-marun-600 disabled:bg-krem-100 disabled:text-stone-500' => $type !== 'file',
         ]) }}>
 
     @if ($bantuan)

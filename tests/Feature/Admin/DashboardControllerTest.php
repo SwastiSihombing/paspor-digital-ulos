@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Models\BookingKunjungan;
 use App\Models\JenisUlos;
 use App\Models\Penenun;
 use App\Models\Ulos;
@@ -20,6 +21,8 @@ class DashboardControllerTest extends TestCase
         Penenun::factory()->create(['status_verifikasi' => 'ditolak']);
         $jenis = JenisUlos::factory()->count(4)->create();
         Ulos::factory()->recycle($terverifikasi)->recycle($jenis)->create();
+        BookingKunjungan::factory()->recycle($terverifikasi)->count(2)->create();
+        BookingKunjungan::factory()->recycle($terverifikasi)->status('dikonfirmasi')->create();
 
         $this->actingAs(User::factory()->admin()->create())
             ->get(route('admin.dashboard'))
@@ -27,6 +30,7 @@ class DashboardControllerTest extends TestCase
             ->assertViewHas('penenunTerverifikasi', 2)
             ->assertViewHas('penenunMenunggu', 3)
             ->assertViewHas('jumlahJenisUlos', 4)
-            ->assertViewHas('jumlahUlos', 1);
+            ->assertViewHas('jumlahUlos', 1)
+            ->assertViewHas('bookingMenunggu', 2);
     }
 }

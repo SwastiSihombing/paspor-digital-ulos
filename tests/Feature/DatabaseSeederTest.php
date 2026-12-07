@@ -1,0 +1,63 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\BookingKunjungan;
+use App\Models\FotoProses;
+use App\Models\Ulos;
+use App\Models\User;
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class DatabaseSeederTest extends TestCase
+{
+    use LazilyRefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Storage::fake('public');
+        $this->seed();
+    }
+
+    public function test_every_published_passport_meets_the_publishing_rules(): void
+    {
+        $daftarTerbit = Ulos::with('penenun')->where('status_paspor', 'terverifikasi')->get();
+
+        $this->assertNotEmpty($daftarTerbit);
+        foreach ($daftarTerbit as $ulos) {
+            $this->assertSame('terverifikasi', $ulos->penenun->status_verifikasi, $ulos->kode_paspor);
+            $this->assertSame([], $ulos->kekuranganUntukTerbit(), $ulos->kode_paspor);
+            $this->assertSame('terverifikasi', $ulos->statusPublik(), $ulos->kode_paspor);
+        }
+    }
+
+    public function test_some_drafts_remain_including_one_ready_to_publish(): void
+    {
+        $daftarDraft = Ulos::where('status_paspor', 'draft')->get();
+
+        $this->assertGreaterThanOrEqual(2, $daftarDraft->count());
+        $this->assertTrue($daftarDraft->contains(fn (Ulos $ulos) => $ulos->kekuranganUntukTerbit() === []));
+        $this->assertTrue($daftarDraft->contains(fn (Ulos $ulos) => $ulos->kekuranganUntukTerbit() !== []));
+    }
+
+    public function test_photos_are_copied_into_public_storage_as_separate_files(): void
+    {
+        $daftarBerkas = FotoProses::pluck('file_path');
+
+        $this->assertNotEmpty($daftarBerkas);
+        $this->assertSame($daftarBerkas->count(), $daftarBerkas->unique()->count());
+        foreach ($daftarBerkas as $berkas) {
+            $this->assertStringStartsWith('foto-proses/', $berkas);
+            Storage::disk('public')->assertExists($berkas);
+        }
+    }
+
+    public function test_seeds_admin_verifier_and_five_bookings(): void
+    {
+        $this->assertSame(['admin', 'verifikator'], User::orderBy('role')->pluck('role')->all());
+        $this->assertSame(5, BookingKunjungan::count());
+    }
+}

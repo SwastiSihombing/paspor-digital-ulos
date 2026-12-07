@@ -1,12 +1,14 @@
 <x-layouts.admin judul="Detail Jenis Ulos">
     <x-slot:aksi>
         <x-tombol :href="route('admin.jenis-ulos.edit', $jenisUlos)">Ubah</x-tombol>
-        <form method="POST" action="{{ route('admin.jenis-ulos.destroy', $jenisUlos) }}"
-            onsubmit="return confirm('Hapus jenis ulos ini?')">
-            @csrf
-            @method('DELETE')
-            <x-tombol varian="bahaya">Hapus</x-tombol>
-        </form>
+        @if (auth()->user()->isAdmin())
+            <form method="POST" action="{{ route('admin.jenis-ulos.destroy', $jenisUlos) }}"
+                onsubmit="return confirm('Hapus jenis ulos ini?')">
+                @csrf
+                @method('DELETE')
+                <x-tombol varian="bahaya">Hapus</x-tombol>
+            </form>
+        @endif
     </x-slot:aksi>
 
     <div class="flex flex-col gap-5 rounded-lg border border-krem-200 bg-white p-5 md:flex-row">

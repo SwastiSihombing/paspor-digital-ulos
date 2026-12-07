@@ -24,4 +24,14 @@ class UlosFactory extends Factory
             'status_paspor' => 'draft',
         ];
     }
+
+    public function terverifikasi(): static
+    {
+        return $this->state(['status_paspor' => 'terverifikasi']);
+    }
+
+    public function dicabut(): static
+    {
+        return $this->state(['status_paspor' => 'dicabut']);
+    }
 }

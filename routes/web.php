@@ -1,13 +1,21 @@
 <?php
 
+use App\Http\Controllers\Admin\BookingKunjunganController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\FotoProsesController;
 use App\Http\Controllers\Admin\JenisUlosController;
+use App\Http\Controllers\Admin\PasswordController;
 use App\Http\Controllers\Admin\PenenunController;
+use App\Http\Controllers\Admin\UlosController;
+use App\Http\Controllers\PasporUlosController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('welcome');
 });
+
+// Alamat ini tercetak di QR, jadi jangan diubah setelah label dicetak.
+Route::get('ulos/{ulos:kode_paspor}', PasporUlosController::class)->name('paspor.show');
 
 Route::middleware(['auth', 'role:admin,verifikator'])
     ->prefix('admin')
@@ -15,8 +23,13 @@ Route::middleware(['auth', 'role:admin,verifikator'])
     ->group(function () {
         Route::get('/', DashboardController::class)->name('dashboard');
 
+        Route::get('password', [PasswordController::class, 'edit'])->name('password.edit');
+        Route::put('password', [PasswordController::class, 'update'])->name('password.update');
+
+        // Menghapus data hanya boleh dilakukan admin.
         Route::resource('penenun', PenenunController::class)
-            ->parameters(['penenun' => 'penenun']);
+            ->parameters(['penenun' => 'penenun'])
+            ->middlewareFor('destroy', 'role:admin');
         Route::patch('penenun/{penenun}/verifikasi', [PenenunController::class, 'verifikasi'])
             ->name('penenun.verifikasi');
         Route::patch('penenun/{penenun}/tolak', [PenenunController::class, 'tolak'])
@@ -24,7 +37,36 @@ Route::middleware(['auth', 'role:admin,verifikator'])
 
         // Parameter ditulis eksplisit karena Laravel mengira "ulos" adalah jamak dari "ulo".
         Route::resource('jenis-ulos', JenisUlosController::class)
-            ->parameters(['jenis-ulos' => 'jenisUlos']);
+            ->parameters(['jenis-ulos' => 'jenisUlos'])
+            ->middlewareFor('destroy', 'role:admin');
+
+        Route::resource('ulos', UlosController::class)
+            ->parameters(['ulos' => 'ulos'])
+            ->middlewareFor('destroy', 'role:admin');
+        // Menerbitkan dan mencabut paspor juga hanya boleh dilakukan admin.
+        Route::patch('ulos/{ulos}/terbitkan', [UlosController::class, 'terbitkan'])
+            ->middleware('role:admin')
+            ->name('ulos.terbitkan');
+        Route::patch('ulos/{ulos}/cabut', [UlosController::class, 'cabut'])
+            ->middleware('role:admin')
+            ->name('ulos.cabut');
+        Route::get('ulos/{ulos}/qr', [UlosController::class, 'unduhQr'])
+            ->name('ulos.qr');
+        Route::get('ulos/{ulos}/label', [UlosController::class, 'label'])
+            ->name('ulos.label');
+        Route::post('ulos/{ulos}/foto-proses', [FotoProsesController::class, 'store'])
+            ->name('ulos.foto-proses.store');
+        Route::delete('ulos/{ulos}/foto-proses/{fotoProses}', [FotoProsesController::class, 'destroy'])
+            ->name('ulos.foto-proses.destroy');
+
+        Route::get('booking', [BookingKunjunganController::class, 'index'])
+            ->name('booking.index');
+        Route::patch('booking/{booking}/konfirmasi', [BookingKunjunganController::class, 'konfirmasi'])
+            ->name('booking.konfirmasi');
+        Route::patch('booking/{booking}/selesai', [BookingKunjunganController::class, 'selesai'])
+            ->name('booking.selesai');
+        Route::patch('booking/{booking}/batalkan', [BookingKunjunganController::class, 'batalkan'])
+            ->name('booking.batalkan');
     });
 
 require __DIR__.'/auth.php';

@@ -14,12 +14,14 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // Urutan penting: penenun butuh user, ulos butuh penenun dan jenis ulos.
+        // Urutan penting: penenun butuh user, ulos butuh penenun dan jenis ulos,
+        // booking butuh penenun yang menerima kunjungan.
         $this->call([
             UserSeeder::class,
             JenisUlosSeeder::class,
             PenenunSeeder::class,
             UlosSeeder::class,
+            BookingKunjunganSeeder::class,
         ]);
     }
 }

@@ -16,12 +16,14 @@
             </form>
         @endif
         <x-tombol :href="route('admin.penenun.edit', $penenun)">Ubah</x-tombol>
-        <form method="POST" action="{{ route('admin.penenun.destroy', $penenun) }}"
-            onsubmit="return confirm('Hapus penenun ini? Data booking kunjungannya ikut terhapus.')">
-            @csrf
-            @method('DELETE')
-            <x-tombol varian="bahaya">Hapus</x-tombol>
-        </form>
+        @if (auth()->user()->isAdmin())
+            <form method="POST" action="{{ route('admin.penenun.destroy', $penenun) }}"
+                onsubmit="return confirm('Hapus penenun ini? Data booking kunjungannya ikut terhapus.')">
+                @csrf
+                @method('DELETE')
+                <x-tombol varian="bahaya">Hapus</x-tombol>
+            </form>
+        @endif
     </x-slot:aksi>
 
     <div class="flex flex-col gap-5 rounded-lg border border-krem-200 bg-white p-5 md:flex-row">
@@ -75,7 +77,9 @@
                 <tbody class="divide-y divide-krem-200">
                     @forelse ($penenun->ulos as $ulos)
                         <tr>
-                            <td class="px-4 py-3 font-medium whitespace-nowrap">{{ $ulos->kode_paspor }}</td>
+                            <td class="px-4 py-3 font-medium whitespace-nowrap">
+                                <a class="text-marun-700 hover:underline" href="{{ route('admin.ulos.show', $ulos) }}">{{ $ulos->kode_paspor }}</a>
+                            </td>
                             <td class="px-4 py-3">{{ $ulos->jenisUlos->nama }}</td>
                             <td class="px-4 py-3">{{ $ulos->tanggal_selesai?->translatedFormat('d M Y') ?? '-' }}</td>
                             <td class="px-4 py-3 whitespace-nowrap">{{ $ulos->harga !== null ? 'Rp '.number_format($ulos->harga, 0, ',', '.') : '-' }}</td>

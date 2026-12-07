@@ -36,13 +36,14 @@
                 <x-nav-admin :href="route('admin.dashboard')" :aktif="request()->routeIs('admin.dashboard')">Dashboard</x-nav-admin>
                 <x-nav-admin :href="route('admin.penenun.index')" :aktif="request()->routeIs('admin.penenun.*')">Penenun</x-nav-admin>
                 <x-nav-admin :href="route('admin.jenis-ulos.index')" :aktif="request()->routeIs('admin.jenis-ulos.*')">Jenis Ulos</x-nav-admin>
-                <x-nav-admin>Ulos</x-nav-admin>
-                <x-nav-admin>Booking</x-nav-admin>
+                <x-nav-admin :href="route('admin.ulos.index')" :aktif="request()->routeIs('admin.ulos.*')">Ulos</x-nav-admin>
+                <x-nav-admin :href="route('admin.booking.index')" :aktif="request()->routeIs('admin.booking.*')">Booking</x-nav-admin>
             </nav>
 
             <div class="border-t border-white/10 p-4 text-sm text-krem-100">
                 <p class="truncate font-medium">{{ auth()->user()->name }}</p>
-                <p class="mb-3 text-xs text-stone-400">{{ ucfirst(auth()->user()->role) }}</p>
+                <p class="text-xs text-stone-400">{{ ucfirst(auth()->user()->role) }}</p>
+                <a href="{{ route('admin.password.edit') }}" class="mt-1 mb-3 inline-block text-xs text-krem-200 underline hover:text-white">Ubah password</a>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <x-tombol varian="sekunder" class="w-full">Keluar</x-tombol>

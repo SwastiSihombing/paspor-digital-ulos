@@ -8,7 +8,7 @@ use Illuminate\Database\Seeder;
 class UserSeeder extends Seeder
 {
     /**
-     * Akun admin untuk demo lokal. Ganti password sebelum aplikasi di-hosting.
+     * Akun untuk demo lokal. Ganti password sebelum aplikasi di-hosting.
      */
     public function run(): void
     {
@@ -17,6 +17,14 @@ class UserSeeder extends Seeder
             'email' => 'admin@pasporulos.test',
             'password' => 'password',
             'role' => 'admin',
+        ]);
+
+        // Untuk mencoba pembatasan hak akses verifikator.
+        User::create([
+            'name' => 'Verifikator Paspor Ulos',
+            'email' => 'verifikator@pasporulos.test',
+            'password' => 'password',
+            'role' => 'verifikator',
         ]);
     }
 }

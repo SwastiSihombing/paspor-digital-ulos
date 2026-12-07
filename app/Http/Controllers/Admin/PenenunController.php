@@ -84,14 +84,29 @@ class PenenunController extends Controller
             $data['foto'] = $request->file('foto')->store('penenun', 'public');
         }
 
-        $penenun->update($data);
+        $penenun->fill($data);
+        $verifikasiDibatalkan = $penenun->status_verifikasi === 'terverifikasi'
+            && $penenun->isDirty(Penenun::KOLOM_IDENTITAS);
+
+        if ($verifikasiDibatalkan) {
+            $penenun->forceFill([
+                'status_verifikasi' => 'menunggu',
+                'diverifikasi_oleh' => null,
+                'tanggal_verifikasi' => null,
+            ]);
+        }
+
+        $penenun->save();
 
         if (isset($data['foto']) && $fotoLama) {
             Storage::disk('public')->delete($fotoLama);
         }
 
-        return redirect()->route('admin.penenun.show', $penenun)
-            ->with('sukses', 'Data penenun berhasil diperbarui.');
+        $pesan = $verifikasiDibatalkan
+            ? 'Data penenun berhasil diperbarui. Karena data identitas berubah, status kembali menjadi menunggu dan penenun perlu diverifikasi ulang.'
+            : 'Data penenun berhasil diperbarui.';
+
+        return redirect()->route('admin.penenun.show', $penenun)->with('sukses', $pesan);
     }
 
     public function destroy(Penenun $penenun): RedirectResponse

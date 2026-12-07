@@ -309,6 +309,91 @@ class PenenunControllerTest extends TestCase
         $this->get(route('admin.penenun.edit', $penenun))->assertOk()->assertSee('Nama Tersimpan');
     }
 
+    /**
+     * Penenun terverifikasi yang datanya sama dengan dataPenenun().
+     */
+    private function penenunTerverifikasi(User $verifikator): Penenun
+    {
+        $data = $this->dataPenenun();
+        unset($data['terima_kunjungan']);
+
+        return Penenun::factory()->create([
+            ...$data,
+            'terima_kunjungan' => true,
+            'status_verifikasi' => 'terverifikasi',
+            'diverifikasi_oleh' => $verifikator->id,
+            'tanggal_verifikasi' => '2026-11-01',
+        ]);
+    }
+
+    #[TestWith(['nama', 'Nama Lain'])]
+    #[TestWith(['desa', 'Desa Lain'])]
+    #[TestWith(['kecamatan', 'Pangururan'])]
+    #[TestWith(['kabupaten', 'Toba'])]
+    #[TestWith(['no_whatsapp', '6289999999999'])]
+    public function test_changing_identity_of_verified_penenun_resets_verification(string $kolom, string $nilaiBaru): void
+    {
+        $admin = $this->admin();
+        $penenun = $this->penenunTerverifikasi($admin);
+
+        $this->actingAs($admin)
+            ->put(route('admin.penenun.update', $penenun), $this->dataPenenun([$kolom => $nilaiBaru]))
+            ->assertRedirect(route('admin.penenun.show', $penenun))
+            ->assertSessionHas('sukses', 'Data penenun berhasil diperbarui. Karena data identitas berubah, status kembali menjadi menunggu dan penenun perlu diverifikasi ulang.');
+
+        $penenun->refresh();
+        $this->assertSame($nilaiBaru, $penenun->{$kolom});
+        $this->assertSame('menunggu', $penenun->status_verifikasi);
+        $this->assertNull($penenun->diverifikasi_oleh);
+        $this->assertNull($penenun->tanggal_verifikasi);
+    }
+
+    /**
+     * @param  array<string, mixed>  $ubahan
+     */
+    #[TestWith([['cerita' => 'Cerita baru.']])]
+    #[TestWith([['hari_tersedia' => 'Minggu']])]
+    #[TestWith([['terima_kunjungan' => '0']])]
+    #[TestWith([[]])]
+    public function test_changing_non_identity_fields_keeps_verification(array $ubahan): void
+    {
+        $admin = $this->admin();
+        $penenun = $this->penenunTerverifikasi($admin);
+
+        $this->actingAs($admin)
+            ->put(route('admin.penenun.update', $penenun), $this->dataPenenun($ubahan))
+            ->assertSessionHas('sukses', 'Data penenun berhasil diperbarui.');
+
+        $penenun->refresh();
+        $this->assertSame('terverifikasi', $penenun->status_verifikasi);
+        $this->assertSame($admin->id, $penenun->diverifikasi_oleh);
+        $this->assertSame('2026-11-01', $penenun->tanggal_verifikasi->toDateString());
+    }
+
+    public function test_new_photo_keeps_verification(): void
+    {
+        Storage::fake('public');
+        $admin = $this->admin();
+        $penenun = $this->penenunTerverifikasi($admin);
+
+        $this->actingAs($admin)->put(route('admin.penenun.update', $penenun), $this->dataPenenun([
+            'foto' => UploadedFile::fake()->image('baru.jpg'),
+        ]));
+
+        $this->assertSame('terverifikasi', $penenun->refresh()->status_verifikasi);
+    }
+
+    public function test_identity_change_on_waiting_penenun_keeps_normal_message(): void
+    {
+        $penenun = Penenun::factory()->create();
+
+        $this->actingAs($this->admin())
+            ->put(route('admin.penenun.update', $penenun), $this->dataPenenun(['nama' => 'Nama Baru']))
+            ->assertSessionHas('sukses', 'Data penenun berhasil diperbarui.');
+
+        $this->assertSame('menunggu', $penenun->refresh()->status_verifikasi);
+    }
+
     public function test_html_in_the_name_is_escaped(): void
     {
         $penenun = Penenun::factory()->create(['nama' => '<script>alert(1)</script>']);
