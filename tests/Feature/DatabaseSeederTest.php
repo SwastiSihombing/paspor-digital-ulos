@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\BookingKunjungan;
 use App\Models\FotoProses;
+use App\Models\Penenun;
 use App\Models\Ulos;
 use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
@@ -19,7 +20,27 @@ class DatabaseSeederTest extends TestCase
         parent::setUp();
 
         Storage::fake('public');
+        // Sisa seeding sebelumnya dan berkas lain yang harus tetap ada.
+        Storage::disk('public')->put('foto-proses/lama.jpg', 'isi');
+        Storage::disk('public')->put('penenun/lama.jpg', 'isi');
+        Storage::disk('public')->put('jenis-ulos/tetap.jpg', 'isi');
         $this->seed();
+    }
+
+    public function test_old_sample_photos_are_cleared_before_seeding(): void
+    {
+        Storage::disk('public')->assertMissing('foto-proses/lama.jpg');
+        Storage::disk('public')->assertMissing('penenun/lama.jpg');
+        Storage::disk('public')->assertExists('jenis-ulos/tetap.jpg');
+    }
+
+    public function test_every_penenun_gets_a_unique_slug(): void
+    {
+        $daftarSlug = Penenun::pluck('slug');
+
+        $this->assertNotContains(null, $daftarSlug);
+        $this->assertSame($daftarSlug->count(), $daftarSlug->unique()->count());
+        $this->assertContains('penenun-contoh-satu-fiktif', $daftarSlug);
     }
 
     public function test_every_published_passport_meets_the_publishing_rules(): void

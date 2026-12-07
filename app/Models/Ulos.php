@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Database\Factories\UlosFactory;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -134,6 +136,26 @@ class Ulos extends Model
             $this->penenun->status_verifikasi !== 'terverifikasi' => 'peninjauan_ulang',
             default => 'terverifikasi',
         };
+    }
+
+    /**
+     * Ulos yang di halaman publik berstatus terverifikasi, sama dengan
+     * statusPublik() === 'terverifikasi' tetapi dalam bentuk query.
+     */
+    #[Scope]
+    protected function terverifikasiPublik(Builder $query): void
+    {
+        $query->where('status_paspor', 'terverifikasi')
+            ->whereRelation('penenun', 'status_verifikasi', 'terverifikasi');
+    }
+
+    /**
+     * Foto sampul: foto tahap selesai bila ada, kalau tidak foto pertama.
+     * Memakai relasi fotoProses yang sudah dimuat.
+     */
+    public function fotoUtama(): ?FotoProses
+    {
+        return $this->fotoProses->firstWhere('tahap', 'selesai') ?? $this->fotoProses->first();
     }
 
     /**

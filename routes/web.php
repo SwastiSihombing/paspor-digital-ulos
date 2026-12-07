@@ -7,15 +7,39 @@ use App\Http\Controllers\Admin\JenisUlosController;
 use App\Http\Controllers\Admin\PasswordController;
 use App\Http\Controllers\Admin\PenenunController;
 use App\Http\Controllers\Admin\UlosController;
-use App\Http\Controllers\PasporUlosController;
+use App\Http\Controllers\Publik\BerandaController;
+use App\Http\Controllers\Publik\CekPasporController;
+use App\Http\Controllers\Publik\KunjunganController;
+use App\Http\Controllers\Publik\MotifController;
+use App\Http\Controllers\Publik\PasporUlosController;
+use App\Http\Controllers\Publik\PenenunController as PenenunPublikController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+// ---- Halaman publik (tanpa login) ----
+
+Route::get('/', BerandaController::class)->name('beranda');
+Route::get('cek', CekPasporController::class)->name('cek');
 
 // Alamat ini tercetak di QR, jadi jangan diubah setelah label dicetak.
-Route::get('ulos/{ulos:kode_paspor}', PasporUlosController::class)->name('paspor.show');
+Route::get('ulos/{ulos:kode_paspor}', PasporUlosController::class)
+    ->name('paspor.show')
+    ->missing(fn (Request $request) => PasporUlosController::halamanTidakDitemukan((string) $request->route('ulos')));
+
+Route::get('penenun', [PenenunPublikController::class, 'index'])->name('penenun.index');
+Route::get('penenun/{penenun:slug}', [PenenunPublikController::class, 'show'])->name('penenun.show');
+Route::get('penenun/{penenun:slug}/kunjungi', [KunjunganController::class, 'create'])->name('kunjungan.create');
+Route::post('penenun/{penenun:slug}/kunjungi', [KunjunganController::class, 'store'])
+    ->middleware('throttle:booking')
+    ->name('kunjungan.store');
+Route::get('kunjungi/terima-kasih/{booking}', [KunjunganController::class, 'terimaKasih'])
+    ->middleware('signed')
+    ->name('kunjungan.terima-kasih');
+
+Route::get('motif', [MotifController::class, 'index'])->name('motif.index');
+Route::get('motif/{jenisUlos}', [MotifController::class, 'show'])->name('motif.show');
+
+// ---- Halaman admin ----
 
 Route::middleware(['auth', 'role:admin,verifikator'])
     ->prefix('admin')

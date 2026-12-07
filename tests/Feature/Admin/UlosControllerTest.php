@@ -6,6 +6,7 @@ use App\Models\JenisUlos;
 use App\Models\Penenun;
 use App\Models\Ulos;
 use App\Models\User;
+use App\Services\QrCodeService;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -436,6 +437,18 @@ class UlosControllerTest extends TestCase
             ->assertHeader('Content-Disposition', 'attachment; filename="qr-PDU-2026-0001.svg"');
         $this->assertStringStartsWith('<svg', $response->getContent());
         $this->assertSame(url('/ulos/PDU-2026-0001'), route('paspor.show', $ulos));
+    }
+
+    public function test_qr_encodes_public_url_marked_as_qr_scan(): void
+    {
+        $ulos = Ulos::factory()->terverifikasi()->create(['kode_paspor' => 'PDU-2026-0001']);
+        $this->mock(QrCodeService::class)
+            ->shouldReceive('svg')
+            ->once()
+            ->with(url('/ulos/PDU-2026-0001?src=qr'), 600)
+            ->andReturn('<svg></svg>');
+
+        $this->actingAs($this->admin())->get(route('admin.ulos.qr', $ulos))->assertOk();
     }
 
     #[TestWith(['draft'])]

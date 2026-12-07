@@ -6,6 +6,7 @@ use App\Models\JenisUlos;
 use App\Models\LogScan;
 use App\Models\Penenun;
 use App\Models\Ulos;
+use App\Models\User;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
@@ -41,7 +42,10 @@ class PasporUlosControllerTest extends TestCase
             ->assertSee('Ikatan yang kuat.')
             ->assertSee('Penenun Uji')
             ->assertSee('Kec. Simanindo')
-            ->assertSee('Hari tersedia: Sabtu');
+            ->assertSee('menerima kunjungan pada hari Sabtu')
+            ->assertSee(route('kunjungan.create', $penenun))
+            ->assertSee(route('penenun.show', $penenun))
+            ->assertSee(route('motif.show', $jenis));
     }
 
     public function test_published_passport_of_unverified_penenun_is_shown_as_under_review(): void
@@ -114,20 +118,42 @@ class PasporUlosControllerTest extends TestCase
             ->assertSee('storage/foto-proses/alat.jpg');
     }
 
-    public function test_each_visit_is_logged_with_hashed_ip_and_user_agent(): void
+    public function test_qr_scan_is_logged_with_hashed_ip_then_redirected_to_clean_url(): void
     {
-        $ulos = Ulos::factory()->terverifikasi()->create();
+        $ulos = Ulos::factory()->terverifikasi()->create(['kode_paspor' => 'PDU-2026-0001']);
 
         $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.7'])
             ->withHeader('User-Agent', 'Peramban Uji')
-            ->get(route('paspor.show', $ulos))
-            ->assertOk();
+            ->get('/ulos/PDU-2026-0001?src=qr')
+            ->assertRedirect('/ulos/PDU-2026-0001');
 
         $log = LogScan::sole();
         $this->assertSame($ulos->id, $log->ulos_id);
         $this->assertSame(hash_hmac('sha256', '203.0.113.7', config('app.key')), $log->ip_hash);
+        $this->assertSame(64, strlen($log->ip_hash));
         $this->assertStringNotContainsString('203.0.113.7', $log->ip_hash);
         $this->assertSame('Peramban Uji', $log->user_agent);
+    }
+
+    public function test_visit_without_qr_marker_is_not_logged(): void
+    {
+        $ulos = Ulos::factory()->terverifikasi()->create();
+
+        $this->get(route('paspor.show', $ulos))->assertOk();
+        $this->get(route('paspor.show', ['ulos' => $ulos, 'src' => 'tautan']))->assertOk();
+
+        $this->assertDatabaseCount('log_scan', 0);
+    }
+
+    public function test_qr_scan_by_logged_in_user_is_not_logged(): void
+    {
+        $ulos = Ulos::factory()->terverifikasi()->create();
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->get(route('paspor.show', ['ulos' => $ulos, 'src' => 'qr']))
+            ->assertRedirect(route('paspor.show', $ulos));
+
+        $this->assertDatabaseCount('log_scan', 0);
     }
 
     public function test_long_user_agent_is_cut_to_column_length(): void
@@ -135,24 +161,31 @@ class PasporUlosControllerTest extends TestCase
         $ulos = Ulos::factory()->terverifikasi()->create();
 
         $this->withHeader('User-Agent', str_repeat('a', 300))
-            ->get(route('paspor.show', $ulos))
-            ->assertOk();
+            ->get(route('paspor.show', ['ulos' => $ulos, 'src' => 'qr']));
 
         $this->assertSame(255, strlen(LogScan::sole()->user_agent));
     }
 
-    public function test_draft_passport_is_not_found_and_not_logged(): void
+    public function test_draft_passport_shows_not_found_page_and_is_not_logged(): void
     {
-        $ulos = Ulos::factory()->create();
+        $ulos = Ulos::factory()->create(['kode_paspor' => 'PDU-2026-0099', 'warna' => 'Warna Rahasia']);
 
-        $this->get(route('paspor.show', $ulos))->assertNotFound();
+        $this->get(route('paspor.show', ['ulos' => $ulos, 'src' => 'qr']))
+            ->assertNotFound()
+            ->assertSee('Paspor tidak ditemukan')
+            ->assertDontSee('Warna Rahasia');
 
         $this->assertDatabaseCount('log_scan', 0);
     }
 
-    public function test_unknown_code_is_not_found(): void
+    public function test_unknown_code_shows_friendly_not_found_page_with_check_form(): void
     {
-        $this->get('/ulos/TIDAK-ADA')->assertNotFound();
+        $this->get('/ulos/TIDAK-ADA')
+            ->assertNotFound()
+            ->assertSee('Paspor tidak ditemukan')
+            ->assertSee('Ulos dengan kode ini tidak terdaftar, kemungkinan bukan ulos berpaspor.')
+            ->assertSee('action="'.route('cek').'"', false)
+            ->assertSee('value="TIDAK-ADA"', false);
     }
 
     public function test_revoked_passport_shows_warning_without_details(): void
@@ -165,13 +198,12 @@ class PasporUlosControllerTest extends TestCase
 
         $this->get(route('paspor.show', $ulos))
             ->assertOk()
-            ->assertSee('Paspor ini sudah dicabut')
+            ->assertSee('Paspor dicabut')
+            ->assertSee('bg-red-700', false)
             ->assertSee('PDU-UJI-CABUT')
-            ->assertDontSee('Terverifikasi')
+            ->assertDontSee('>Tenun Tangan Terverifikasi</h1>', false)
             ->assertDontSee('Penenun Rahasia')
             ->assertDontSee('Rp 500.000');
-
-        $this->assertDatabaseCount('log_scan', 1);
     }
 
     public function test_html_in_penenun_story_is_escaped(): void

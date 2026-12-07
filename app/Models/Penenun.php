@@ -3,10 +3,13 @@
 namespace App\Models;
 
 use Database\Factories\PenenunFactory;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class Penenun extends Model
 {
@@ -28,6 +31,21 @@ class Penenun extends Model
      */
     public const KOLOM_IDENTITAS = ['nama', 'desa', 'kecamatan', 'kabupaten', 'no_whatsapp'];
 
+    /**
+     * Nomor hari mengikuti Carbon: 0 = Minggu sampai 6 = Sabtu.
+     *
+     * @var array<int, string>
+     */
+    public const NAMA_HARI = [
+        1 => 'Senin',
+        2 => 'Selasa',
+        3 => 'Rabu',
+        4 => 'Kamis',
+        5 => 'Jumat',
+        6 => 'Sabtu',
+        0 => 'Minggu',
+    ];
+
     protected $table = 'penenun';
 
     protected $fillable = [
@@ -46,6 +64,17 @@ class Penenun extends Model
     ];
 
     /**
+     * Slug dibuat sekali saat penenun didaftarkan dan tidak ikut berubah bila
+     * nama diubah, supaya tautan profil yang sudah dibagikan tetap berlaku.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (Penenun $penenun): void {
+            $penenun->slug ??= static::buatSlugUnik($penenun->nama);
+        });
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
@@ -54,6 +83,68 @@ class Penenun extends Model
             'terima_kunjungan' => 'boolean',
             'tanggal_verifikasi' => 'date',
         ];
+    }
+
+    /**
+     * Slug dari nama. Bila sudah dipakai, diberi akhiran -2, -3, dan seterusnya.
+     */
+    public static function buatSlugUnik(string $nama): string
+    {
+        $dasar = Str::slug($nama) ?: 'penenun';
+        $slug = $dasar;
+        $urutan = 2;
+
+        while (static::query()->where('slug', $slug)->exists()) {
+            $slug = "{$dasar}-{$urutan}";
+            $urutan++;
+        }
+
+        return $slug;
+    }
+
+    /**
+     * Hanya penenun terverifikasi yang boleh tampil di halaman publik.
+     */
+    #[Scope]
+    protected function terverifikasi(Builder $query): void
+    {
+        $query->where('status_verifikasi', 'terverifikasi');
+    }
+
+    /**
+     * Nomor hari (0 = Minggu) yang disebut di kolom hari_tersedia.
+     * Kolom ini teks bebas, misalnya "Senin, Rabu, Sabtu" atau "jum'at & minggu".
+     *
+     * @return list<int>
+     */
+    public function daftarHariTersedia(): array
+    {
+        $teks = Str::lower(str_replace(["'", '’'], '', (string) $this->hari_tersedia));
+        $teks = str_replace('ahad', 'minggu', $teks);
+
+        return array_values(array_filter(
+            array_keys(self::NAMA_HARI),
+            fn (int $hari) => preg_match('/\b'.Str::lower(self::NAMA_HARI[$hari]).'\b/u', $teks) === 1,
+        ));
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function namaHariTersedia(): array
+    {
+        return array_map(fn (int $hari) => self::NAMA_HARI[$hari], $this->daftarHariTersedia());
+    }
+
+    /**
+     * Form booking hanya dibuka untuk penenun terverifikasi yang menerima
+     * kunjungan dan sudah menyebutkan hari tersedianya.
+     */
+    public function menerimaBooking(): bool
+    {
+        return $this->status_verifikasi === 'terverifikasi'
+            && $this->terima_kunjungan
+            && $this->daftarHariTersedia() !== [];
     }
 
     public function ulos(): HasMany

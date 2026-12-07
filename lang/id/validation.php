@@ -1,11 +1,14 @@
 <?php
 
 return [
+    'after_or_equal' => 'Isian :attribute paling cepat :date.',
     'array' => 'Isian :attribute harus berupa daftar.',
+    'before_or_equal' => 'Isian :attribute paling lambat :date.',
     'boolean' => 'Isian :attribute harus bernilai ya atau tidak.',
     'confirmed' => 'Konfirmasi :attribute tidak cocok.',
     'current_password' => 'Password lama tidak sesuai.',
     'date' => 'Isian :attribute harus berupa tanggal yang benar.',
+    'date_format' => 'Isian :attribute harus berupa tanggal yang benar.',
     'different' => 'Isian :attribute harus berbeda dari :other.',
     'email' => 'Isian :attribute harus berupa alamat email yang benar.',
     'exists' => 'Pilihan :attribute tidak tersedia.',
@@ -23,6 +26,7 @@ return [
         'string' => 'Isian :attribute minimal :min karakter.',
     ],
     'mimes' => 'Isian :attribute harus berformat: :values.',
+    'prohibited' => 'Isian :attribute tidak boleh dikirim.',
     'regex' => 'Format :attribute tidak sesuai.',
     'required' => 'Isian :attribute wajib diisi.',
     'string' => 'Isian :attribute harus berupa teks.',
@@ -59,5 +63,11 @@ return [
         'penenun' => 'penenun',
         'tahap' => 'tahap',
         'keterangan' => 'keterangan',
+        'nama_pengunjung' => 'nama',
+        'tanggal_kunjungan' => 'tanggal kunjungan',
+        'jumlah_orang' => 'jumlah orang',
+        'jenis_kegiatan' => 'jenis kegiatan',
+        'catatan' => 'catatan',
+        'kode' => 'kode paspor',
     ],
 ];

@@ -11,17 +11,22 @@
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+    /* Huruf judul halaman publik. */
+    --font-display: 'Fraunces', ui-serif, Georgia, serif;
 
     /* Warna terinspirasi ulos: merah marun, hitam, krem. */
     --color-marun-50: #fbf2f2;
     --color-marun-100: #f6e0e1;
+    --color-marun-200: #ecbfc3;
     --color-marun-600: #8f1d2c;
     --color-marun-700: #761624;
     --color-marun-800: #5c101c;
+    --color-marun-900: #3d0a13;
     --color-hitam: #1c1412;
     --color-krem-50: #fdfaf3;
     --color-krem-100: #f7f0df;
     --color-krem-200: #ebdfc3;
+    --color-krem-300: #dcc9a0;
 }
 
 /* Garis hias menyerupai corak tenun. */
@@ -34,6 +39,37 @@
         var(--color-krem-200) 32px 36px,
         var(--color-hitam) 36px 44px
     );
+}
+
+/* Latar bercorak lajur tenun, dipakai pada bagian gelap halaman publik. */
+@utility pola-tenun {
+    background-color: var(--color-hitam);
+    background-image:
+        repeating-linear-gradient(
+            90deg,
+            transparent 0 46px,
+            rgb(143 29 44 / 0.55) 46px 58px,
+            transparent 58px 64px,
+            rgb(235 223 195 / 0.12) 64px 66px,
+            transparent 66px 104px
+        ),
+        repeating-linear-gradient(0deg, transparent 0 6px, rgb(0 0 0 / 0.18) 6px 8px);
+}
+
+/* Corak belah ketupat, pengganti foto pada kartu motif. */
+@utility pola-motif {
+    background-color: var(--color-marun-700);
+    background-image:
+        linear-gradient(135deg, var(--color-hitam) 25%, transparent 25%),
+        linear-gradient(225deg, var(--color-hitam) 25%, transparent 25%),
+        linear-gradient(315deg, var(--color-hitam) 25%, transparent 25%),
+        linear-gradient(45deg, var(--color-hitam) 25%, transparent 25%);
+    background-position:
+        12px 0,
+        12px 0,
+        0 0,
+        0 0;
+    background-size: 24px 24px;
 }
 
 [x-cloak] {

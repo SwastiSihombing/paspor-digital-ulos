@@ -15,6 +15,9 @@
                 <x-tombol varian="sekunder">Tolak</x-tombol>
             </form>
         @endif
+        @if ($penenun->status_verifikasi === 'terverifikasi')
+            <x-tombol varian="sekunder" :href="route('penenun.show', $penenun)" target="_blank" rel="noopener">Lihat Profil Publik</x-tombol>
+        @endif
         <x-tombol :href="route('admin.penenun.edit', $penenun)">Ubah</x-tombol>
         @if (auth()->user()->isAdmin())
             <form method="POST" action="{{ route('admin.penenun.destroy', $penenun) }}"

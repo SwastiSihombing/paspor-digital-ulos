@@ -168,7 +168,8 @@ class UlosController extends Controller
 
     private function buatQrSvg(Ulos $ulos, int $ukuran): string
     {
-        return $this->qrCode->svg(route('paspor.show', $ulos), $ukuran);
+        // ?src=qr menandai kunjungan yang berasal dari pindaian label, untuk log_scan.
+        return $this->qrCode->svg(route('paspor.show', ['ulos' => $ulos, 'src' => 'qr']), $ukuran);
     }
 
     private function tolakQr(Ulos $ulos): RedirectResponse

@@ -1,8 +1,29 @@
 @php
     $penenun = $ulos->penenun;
     $jenis = $ulos->jenisUlos;
-    $fotoUtama = $ulos->fotoProses->firstWhere('tahap', 'selesai') ?? $ulos->fotoProses->first();
-    $labelTahap = \App\Models\FotoProses::DAFTAR_TAHAP;
+    $fotoUtama = $ulos->fotoUtama();
+    $daftarTahap = \App\Models\FotoProses::DAFTAR_TAHAP;
+
+    $tampilanStatus = [
+        'terverifikasi' => [
+            'judul' => 'Tenun Tangan Terverifikasi',
+            'keterangan' => 'Penenun dan proses tenun ulos ini sudah diperiksa sebelum paspornya diterbitkan.',
+            'kelas' => 'bg-emerald-700 text-white',
+            'ikon' => 'M5 13l4 4L19 7',
+        ],
+        'peninjauan_ulang' => [
+            'judul' => 'Dalam peninjauan ulang',
+            'keterangan' => 'Data penenun ulos ini sedang diperiksa ulang. Status terverifikasi akan tampil kembali setelah pemeriksaan selesai.',
+            'kelas' => 'bg-amber-300 text-amber-950',
+            'ikon' => 'M12 8v5m0 3h.01',
+        ],
+        'dicabut' => [
+            'judul' => 'Paspor dicabut',
+            'keterangan' => 'Paspor ini tidak berlaku lagi. Keaslian dan asal-usul ulos ini tidak dapat dijamin.',
+            'kelas' => 'bg-red-700 text-white',
+            'ikon' => 'M6 6l12 12M18 6L6 18',
+        ],
+    ][$statusPublik];
 
     // Hanya baris yang terisi yang ditampilkan ke pengunjung.
     $rincian = array_filter([
@@ -13,159 +34,175 @@
         'Selesai ditenun' => $ulos->tanggal_selesai?->translatedFormat('d F Y'),
         'Harga' => $ulos->harga !== null ? 'Rp '.number_format($ulos->harga, 0, ',', '.') : null,
     ], 'filled');
+
+    $deskripsiHalaman = $statusPublik === 'dicabut'
+        ? "Paspor {$ulos->kode_paspor} sudah dicabut dan tidak berlaku lagi."
+        : "Paspor digital ulos {$jenis->nama} karya {$penenun->nama}: proses tenun, penenun, dan makna motifnya.";
 @endphp
 
-<x-layouts.publik :judul="'Paspor '.$ulos->kode_paspor">
-    @if ($statusPublik === 'dicabut')
-        <div role="alert" class="rounded-lg border border-red-200 bg-red-50 p-5 text-red-900">
-            <p class="text-lg font-semibold">Paspor ini sudah dicabut</p>
-            <p class="mt-2 text-sm">
-                Paspor <span class="font-mono font-semibold">{{ $ulos->kode_paspor }}</span> tidak berlaku lagi,
-                sehingga keaslian dan asal-usul ulos ini tidak dapat dijamin oleh Paspor Digital Ulos.
-            </p>
+<x-layouts.publik :judul="'Paspor '.$ulos->kode_paspor" :deskripsi="$deskripsiHalaman">
+
+    {{-- Status paspor --}}
+    <section class="{{ $tampilanStatus['kelas'] }}">
+        <div class="mx-auto flex max-w-3xl items-center gap-4 px-4 py-6 sm:px-6 sm:py-8">
+            <span class="flex size-14 shrink-0 items-center justify-center rounded-full bg-white/20 ring-2 ring-current/30" aria-hidden="true">
+                <svg class="size-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="{{ $tampilanStatus['ikon'] }}" />
+                </svg>
+            </span>
+            <div>
+                <p class="text-xs font-semibold tracking-widest uppercase opacity-80">Status paspor</p>
+                <h1 class="font-display text-2xl leading-tight font-bold sm:text-3xl">{{ $tampilanStatus['judul'] }}</h1>
+                <p class="mt-1 text-sm opacity-90">{{ $tampilanStatus['keterangan'] }}</p>
+            </div>
         </div>
-    @else
-        {{-- Kartu paspor --}}
-        <article class="overflow-hidden rounded-lg border border-krem-200 bg-white shadow-sm">
-            <div class="flex items-center justify-between gap-3 bg-marun-700 px-5 py-3 text-krem-50">
-                <p class="text-xs font-semibold tracking-widest uppercase">Paspor Ulos</p>
-                @if ($statusPublik === 'terverifikasi')
-                    <p class="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
-                        <svg class="size-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
-                        </svg>
-                        {{ \App\Models\Ulos::DAFTAR_STATUS_PUBLIK['terverifikasi'] }}
-                    </p>
+    </section>
+
+    <div class="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10">
+        @if ($statusPublik === 'dicabut')
+            <div class="rounded-3xl bg-white p-6 text-center shadow-sm ring-1 ring-krem-200 sm:p-8">
+                <p class="text-sm text-stone-500">Kode paspor</p>
+                <p class="mt-1 font-mono text-xl font-semibold tracking-wide">{{ $ulos->kode_paspor }}</p>
+                <p class="mx-auto mt-4 max-w-md leading-relaxed text-stone-600">
+                    Bila Anda membeli ulos dengan label ini, tanyakan kepada penjual tentang asal-usulnya.
+                    Ulos berpaspor yang berlaku selalu menampilkan status hijau "Tenun Tangan Terverifikasi".
+                </p>
+                <a href="{{ route('penenun.index') }}" class="mt-6 inline-flex font-semibold text-marun-700 hover:underline">
+                    Lihat penenun terverifikasi &rarr;
+                </a>
+            </div>
+        @else
+            {{-- Kartu paspor --}}
+            <article class="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-krem-200">
+                @if ($fotoUtama)
+                    <img src="{{ asset('storage/'.$fotoUtama->file_path) }}" alt="Ulos {{ $jenis->nama }} dengan kode paspor {{ $ulos->kode_paspor }}"
+                        class="aspect-[4/3] w-full object-cover md:aspect-[16/10]">
+                @elseif ($jenis->foto)
+                    <img src="{{ asset('storage/'.$jenis->foto) }}" alt="Contoh ulos {{ $jenis->nama }}" class="aspect-[4/3] w-full object-cover">
                 @else
-                    <p class="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
-                        {{ \App\Models\Ulos::DAFTAR_STATUS_PUBLIK[$statusPublik] }}
-                    </p>
+                    <div class="pola-motif aspect-[16/9] w-full" role="img" aria-label="Ilustrasi corak ulos {{ $jenis->nama }}"></div>
                 @endif
+                <div class="garis-ulos"></div>
+
+                <div class="flex flex-col gap-5 p-6 sm:p-8">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                            <p class="text-sm text-stone-500">Paspor ulos</p>
+                            <h2 class="font-display text-3xl font-bold tracking-tight text-marun-800">Ulos {{ $jenis->nama }}</h2>
+                        </div>
+                        <p class="rounded-lg bg-krem-100 px-3 py-1.5 font-mono text-sm font-semibold tracking-wide">{{ $ulos->kode_paspor }}</p>
+                    </div>
+
+                    @if ($rincian)
+                        <dl class="grid grid-cols-2 gap-x-6 gap-y-4 border-t border-krem-200 pt-5 sm:grid-cols-3">
+                            @foreach ($rincian as $label => $isi)
+                                <div>
+                                    <dt class="text-xs font-semibold tracking-wider text-stone-500 uppercase">{{ $label }}</dt>
+                                    <dd class="mt-0.5 font-medium">{{ $isi }}</dd>
+                                </div>
+                            @endforeach
+                        </dl>
+                    @endif
+                </div>
+            </article>
+
+            {{-- Jejak proses dengan foto yang bisa diperbesar --}}
+            @if ($ulos->fotoProses->isNotEmpty())
+                <section class="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-krem-200 sm:p-8"
+                    x-data="{ foto: null }" @keydown.escape.window="foto = null">
+                    <h2 class="font-display text-xl font-semibold">Jejak Proses Menenun</h2>
+                    <p class="mt-1 text-sm text-stone-600">Foto diambil saat ulos ini dikerjakan. Ketuk foto untuk memperbesar.</p>
+
+                    <div class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                        @foreach ($ulos->fotoProses as $foto)
+                            @php
+                                $teksAlternatif = ($foto->keterangan ?: $daftarTahap[$foto->tahap]).' - ulos '.$jenis->nama;
+                            @endphp
+                            <figure>
+                                <button type="button" class="group block w-full overflow-hidden rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marun-600"
+                                    aria-label="Perbesar foto: {{ $teksAlternatif }}"
+                                    @click="foto = @js(['src' => asset('storage/'.$foto->file_path), 'alt' => $teksAlternatif, 'keterangan' => $daftarTahap[$foto->tahap].($foto->keterangan ? ' · '.$foto->keterangan : '')])">
+                                    <img src="{{ asset('storage/'.$foto->file_path) }}" alt="{{ $teksAlternatif }}" loading="lazy"
+                                        class="aspect-square w-full object-cover transition duration-300 group-hover:scale-105">
+                                </button>
+                                <figcaption class="mt-2 text-xs">
+                                    <span class="font-semibold text-marun-700">{{ $daftarTahap[$foto->tahap] }}</span>
+                                    @if (filled($foto->keterangan))
+                                        <span class="block text-stone-600">{{ $foto->keterangan }}</span>
+                                    @endif
+                                </figcaption>
+                            </figure>
+                        @endforeach
+                    </div>
+
+                    <div x-cloak x-show="foto" x-transition.opacity role="dialog" aria-modal="true" aria-label="Foto proses diperbesar"
+                        class="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4" @click.self="foto = null">
+                        <button type="button" @click="foto = null" x-ref="tutup"
+                            x-effect="foto && $nextTick(() => $refs.tutup.focus())"
+                            class="absolute top-4 right-4 flex size-11 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-white"
+                            aria-label="Tutup foto">
+                            <svg class="size-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" d="M6 6l12 12M18 6L6 18" />
+                            </svg>
+                        </button>
+                        <figure class="flex max-h-full flex-col items-center gap-3">
+                            <img :src="foto?.src" :alt="foto?.alt" class="max-h-[80vh] max-w-full rounded-xl object-contain">
+                            <figcaption class="text-center text-sm text-white/90" x-text="foto?.keterangan"></figcaption>
+                        </figure>
+                    </div>
+                </section>
+            @endif
+
+            <div class="grid gap-6 md:grid-cols-2">
+                {{-- Penenun --}}
+                <section class="flex flex-col rounded-3xl bg-white p-6 shadow-sm ring-1 ring-krem-200">
+                    <p class="text-xs font-semibold tracking-wider text-stone-500 uppercase">Ditenun oleh</p>
+                    <div class="mt-3 flex items-center gap-4">
+                        <x-publik.foto-penenun :penenun="$penenun" class="size-16 shrink-0 rounded-full text-2xl" />
+                        <div>
+                            <h2 class="font-display text-lg font-semibold">{{ $penenun->nama }}</h2>
+                            <p class="text-sm text-stone-600">{{ $penenun->desa }}, Kec. {{ $penenun->kecamatan }}, Kab. {{ $penenun->kabupaten }}</p>
+                        </div>
+                    </div>
+                    @if (filled($penenun->cerita))
+                        <p class="mt-4 text-sm leading-relaxed text-stone-600">{{ \Illuminate\Support\Str::limit($penenun->cerita, 180) }}</p>
+                    @endif
+                    @if ($statusPublik === 'terverifikasi')
+                        <a href="{{ route('penenun.show', $penenun) }}" class="mt-auto pt-4 text-sm font-semibold text-marun-700 hover:underline">
+                            Lihat profil penenun &rarr;
+                        </a>
+                    @endif
+                </section>
+
+                {{-- Motif --}}
+                <section class="flex flex-col rounded-3xl bg-white p-6 shadow-sm ring-1 ring-krem-200">
+                    <p class="text-xs font-semibold tracking-wider text-stone-500 uppercase">Makna motif</p>
+                    <h2 class="mt-3 font-display text-lg font-semibold">Ulos {{ $jenis->nama }}</h2>
+                    <p class="mt-2 text-sm leading-relaxed text-stone-600">{{ \Illuminate\Support\Str::limit($jenis->makna, 200) }}</p>
+                    <a href="{{ route('motif.show', $jenis) }}" class="mt-auto pt-4 text-sm font-semibold text-marun-700 hover:underline">
+                        Baca selengkapnya &rarr;
+                    </a>
+                </section>
             </div>
 
-            @if ($statusPublik === 'peninjauan_ulang')
-                <p class="border-b border-amber-200 bg-amber-50 px-5 py-3 text-sm text-amber-900">
-                    Data penenun ulos ini sedang diperiksa ulang oleh tim Paspor Digital Ulos.
-                    Status terverifikasi akan tampil kembali setelah pemeriksaan selesai.
+            @if ($penenun->menerimaBooking())
+                <section class="flex flex-col items-start gap-4 rounded-3xl bg-hitam p-6 text-krem-50 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+                    <div>
+                        <h2 class="font-display text-xl font-semibold">Ingin melihat proses menenunnya?</h2>
+                        <p class="mt-1 text-sm text-krem-200/80">{{ $penenun->nama }} menerima kunjungan pada hari {{ implode(', ', $penenun->namaHariTersedia()) }}.</p>
+                    </div>
+                    <a href="{{ route('kunjungan.create', $penenun) }}"
+                        class="inline-flex shrink-0 items-center justify-center rounded-xl bg-marun-600 px-6 py-3 font-semibold text-white transition hover:bg-marun-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-krem-100">
+                        Kunjungi Penenunnya
+                    </a>
+                </section>
+            @endif
+
+            @if ($statusPublik === 'terverifikasi' && $penenun->tanggal_verifikasi)
+                <p class="text-center text-xs text-stone-500">
+                    Identitas penenun diverifikasi pada {{ $penenun->tanggal_verifikasi->translatedFormat('d F Y') }}.
                 </p>
             @endif
-
-            @if ($fotoUtama)
-                <img src="{{ asset('storage/'.$fotoUtama->file_path) }}" alt="Ulos {{ $jenis->nama }} {{ $ulos->kode_paspor }}"
-                    class="aspect-[4/3] w-full object-cover">
-            @elseif ($jenis->foto)
-                <img src="{{ asset('storage/'.$jenis->foto) }}" alt="Contoh ulos {{ $jenis->nama }}"
-                    class="aspect-[4/3] w-full object-cover">
-            @else
-                <div class="flex aspect-[4/3] w-full flex-col items-center justify-center gap-3 bg-krem-100 text-sm text-stone-500">
-                    <div class="garis-ulos w-24 rounded"></div>
-                    Foto ulos belum tersedia
-                </div>
-            @endif
-
-            <div class="flex flex-col gap-5 p-5">
-                <div>
-                    <p class="text-sm text-stone-500">Ulos</p>
-                    <h1 class="text-2xl font-semibold text-marun-800">{{ $jenis->nama }}</h1>
-                    <p class="mt-1 font-mono text-sm tracking-wide">{{ $ulos->kode_paspor }}</p>
-                </div>
-
-                @if ($rincian)
-                    <dl class="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-krem-200 pt-4 text-sm">
-                        @foreach ($rincian as $label => $isi)
-                            <div>
-                                <dt class="text-stone-500">{{ $label }}</dt>
-                                <dd class="font-medium">{{ $isi }}</dd>
-                            </div>
-                        @endforeach
-                    </dl>
-                @endif
-            </div>
-        </article>
-
-        {{-- Makna jenis ulos --}}
-        <section class="flex flex-col gap-3 rounded-lg border border-krem-200 bg-white p-5">
-            <h2 class="text-lg font-semibold">Makna Ulos {{ $jenis->nama }}</h2>
-            <p class="text-sm whitespace-pre-line">{{ $jenis->makna }}</p>
-
-            @if (filled($jenis->penggunaan_adat))
-                <div class="text-sm">
-                    <p class="font-semibold text-marun-700">Penggunaan dalam adat</p>
-                    <p class="whitespace-pre-line">{{ $jenis->penggunaan_adat }}</p>
-                </div>
-            @endif
-
-            @if (filled($jenis->asal_daerah) || filled($jenis->sumber_referensi))
-                <div class="border-t border-krem-200 pt-3 text-xs text-stone-500">
-                    @if (filled($jenis->asal_daerah))
-                        <p>Asal daerah: {{ $jenis->asal_daerah }}</p>
-                    @endif
-                    @if (filled($jenis->sumber_referensi))
-                        <p class="whitespace-pre-line">Sumber: {{ $jenis->sumber_referensi }}</p>
-                    @endif
-                </div>
-            @endif
-        </section>
-
-        {{-- Penenun --}}
-        <section class="flex flex-col gap-4 rounded-lg border border-krem-200 bg-white p-5">
-            <h2 class="text-lg font-semibold">Ditenun oleh</h2>
-
-            <div class="flex items-center gap-4">
-                @if ($penenun->foto)
-                    <img src="{{ asset('storage/'.$penenun->foto) }}" alt="Foto {{ $penenun->nama }}" class="size-16 shrink-0 rounded-full object-cover">
-                @else
-                    <div class="flex size-16 shrink-0 items-center justify-center rounded-full bg-marun-100 text-xl font-semibold text-marun-700" aria-hidden="true">
-                        {{ mb_strtoupper(mb_substr($penenun->nama, 0, 1)) }}
-                    </div>
-                @endif
-                <div>
-                    <p class="font-semibold">{{ $penenun->nama }}</p>
-                    <p class="text-sm text-stone-500">
-                        {{ $penenun->desa }}, Kec. {{ $penenun->kecamatan }}, Kab. {{ $penenun->kabupaten }}
-                    </p>
-                </div>
-            </div>
-
-            @if (filled($penenun->cerita))
-                <p class="text-sm whitespace-pre-line">{{ $penenun->cerita }}</p>
-            @endif
-
-            @if ($penenun->terima_kunjungan)
-                <div class="rounded-md bg-krem-100 px-4 py-3 text-sm">
-                    <p class="font-semibold">Menerima kunjungan ke tempat menenun</p>
-                    @if (filled($penenun->hari_tersedia))
-                        <p class="text-stone-600">Hari tersedia: {{ $penenun->hari_tersedia }}</p>
-                    @endif
-                </div>
-            @endif
-        </section>
-
-        {{-- Jejak proses --}}
-        @if ($ulos->fotoProses->isNotEmpty())
-            <section class="flex flex-col gap-3 rounded-lg border border-krem-200 bg-white p-5">
-                <h2 class="text-lg font-semibold">Jejak Proses Menenun</h2>
-                <div class="grid grid-cols-2 gap-3">
-                    @foreach ($ulos->fotoProses as $foto)
-                        <figure class="flex flex-col gap-1.5">
-                            <img src="{{ asset('storage/'.$foto->file_path) }}" alt="{{ $foto->keterangan ?: $labelTahap[$foto->tahap] }}"
-                                class="aspect-square w-full rounded-md object-cover" loading="lazy">
-                            <figcaption class="text-xs">
-                                <span class="font-semibold text-marun-700">{{ $labelTahap[$foto->tahap] }}</span>
-                                @if (filled($foto->keterangan))
-                                    <span class="block text-stone-600">{{ $foto->keterangan }}</span>
-                                @endif
-                            </figcaption>
-                        </figure>
-                    @endforeach
-                </div>
-            </section>
         @endif
-
-        @if ($penenun->tanggal_verifikasi)
-            <p class="text-center text-xs text-stone-500">
-                Identitas penenun diverifikasi pada {{ $penenun->tanggal_verifikasi->translatedFormat('d F Y') }}.
-            </p>
-        @endif
-    @endif
+    </div>
 </x-layouts.publik>
