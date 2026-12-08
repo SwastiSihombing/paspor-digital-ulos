@@ -83,6 +83,11 @@ class DatabaseSeederTest extends TestCase
         $this->assertSame(5, BookingKunjungan::count());
     }
 
+    public function test_sample_bookings_follow_the_visitor_limit_of_the_booking_form(): void
+    {
+        $this->assertSame(0, BookingKunjungan::whereNotBetween('jumlah_orang', [1, 4])->count());
+    }
+
     public function test_sample_penenun_have_distinct_initials(): void
     {
         $daftarInisial = Penenun::pluck('nama')->map(fn (string $nama) => mb_substr($nama, 0, 1));

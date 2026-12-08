@@ -21,11 +21,11 @@ ke rumah tenun.
 
 ## Teknologi
 
-Laravel 13, PHP 8.4, MySQL 8, Blade, Tailwind CSS 4, Alpine.js, Vite, bacon/bacon-qr-code
+Laravel 13, PHP 8.3, MySQL 8, Blade, Tailwind CSS 4, Alpine.js, Vite, bacon/bacon-qr-code
 
 ## Persyaratan
 
-- PHP 8.4 (ekstensi pdo_mysql, mbstring, openssl, fileinfo)
+- PHP 8.3 atau lebih baru (ekstensi pdo_mysql, mbstring, openssl, fileinfo)
 - Composer 2
 - Node.js 20.19+ atau 22+ dan npm
 - MySQL 8 / MariaDB

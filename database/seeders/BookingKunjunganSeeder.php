@@ -23,7 +23,7 @@ class BookingKunjunganSeeder extends Seeder
         // [nama, selisih hari dari hari ini, jumlah orang, kegiatan, status, catatan]
         $daftarBooking = [
             ['Pengunjung Contoh A', 3, 2, 'lihat_proses', 'menunggu', 'Ingin melihat proses pewarnaan benang.'],
-            ['Pengunjung Contoh B', 5, 6, 'kelas_tenun', 'menunggu', null],
+            ['Pengunjung Contoh B', 5, 4, 'kelas_tenun', 'menunggu', null],
             ['Pengunjung Contoh C', 10, 4, 'lihat_proses', 'dikonfirmasi', 'Datang bersama keluarga.'],
             ['Pengunjung Contoh D', -7, 3, 'kelas_tenun', 'selesai', null],
             ['Pengunjung Contoh E', -2, 1, 'lihat_proses', 'dibatalkan', 'Batal karena cuaca.'],

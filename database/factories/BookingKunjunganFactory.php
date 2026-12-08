@@ -21,7 +21,7 @@ class BookingKunjunganFactory extends Factory
             'nama_pengunjung' => fake()->name(),
             'no_whatsapp' => '62'.fake()->numerify('##########'),
             'tanggal_kunjungan' => fake()->dateTimeBetween('+1 day', '+1 month')->format('Y-m-d'),
-            'jumlah_orang' => fake()->numberBetween(1, 10),
+            'jumlah_orang' => fake()->numberBetween(1, 4),
             'jenis_kegiatan' => fake()->randomElement(array_keys(BookingKunjungan::DAFTAR_KEGIATAN)),
             'status' => 'menunggu',
         ];
